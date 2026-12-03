@@ -614,7 +614,7 @@ let orders = [];
 let ordersLoaded = false;
 
 const ORDER_STATUS_BADGE = { pending: 'badge-low', paid: 'badge-paid', delivered: 'badge-in', cancelled: 'badge-out' };
-const ORDER_PAYMENT_LABEL = { aba: 'ABA KHQR', cod: 'Cash on delivery' };
+const ORDER_PAYMENT_LABEL = { aba: 'ABA transfer', cod: 'Cash on delivery' };
 // Same transitions the server allows (ChangeOrderStatus); the server stays the authority.
 const ORDER_NEXT_STATUSES = { pending: ['paid', 'delivered', 'cancelled'], paid: ['delivered', 'cancelled'] };
 const ORDER_ACTION_LABEL = { paid: 'Mark paid', delivered: 'Mark delivered', cancelled: 'Cancel' };

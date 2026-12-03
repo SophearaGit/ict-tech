@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Support\PaymentInstructions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -21,6 +22,7 @@ class CustomerOrderController extends Controller
             ->limit(50)
             ->get();
 
-        return response()->json($orders->map(fn (Order $order) => $order->toSummary())->all());
+        // `payment` is only filled for a bank-transfer order that is still waiting to be paid.
+        return response()->json($orders->map(fn (Order $order) => $order->toSummary() + ['payment' => PaymentInstructions::for($order)])->all());
     }
 }

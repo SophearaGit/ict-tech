@@ -18,6 +18,18 @@ return [
         'password' => env('ADMIN_PASSWORD'),
     ],
 
+    // The shop's own bank account, shown to a customer after they place a bank-transfer (ABA) order so
+    // they know where to send the money and which order number to write as the note. Set these in .env;
+    // while the account name or number is empty the page says the shop will get in touch with the details.
+    // `qr_image` is optional: a picture of your own ABA QR code saved inside public/ (for example
+    // public/assets/img/khqr.png, then PAY_QR_IMAGE=assets/img/khqr.png).
+    'payment' => [
+        'bank' => env('PAY_BANK_NAME', 'ABA Bank'),
+        'account_name' => env('PAY_ACCOUNT_NAME'),
+        'account_number' => env('PAY_ACCOUNT_NUMBER'),
+        'qr_image' => env('PAY_QR_IMAGE'),
+    ],
+
     // Brand logos are saved straight into public/ (not Laravel's storage/ folder), so no
     // `storage:link` is needed on the server. `path` is the public URL path of `dir`.
     'brand_logos' => [

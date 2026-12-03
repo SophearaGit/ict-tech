@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\PlaceOrder;
 use App\Exceptions\OrderRejected;
+use App\Support\PaymentInstructions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -43,6 +44,11 @@ class CheckoutController extends Controller
             return response()->json(['ok' => false, 'error' => $e->getMessage()], 422);
         }
 
-        return response()->json(['ok' => true, 'order' => $order->toSummary()]);
+        return response()->json([
+            'ok' => true,
+            'order' => $order->toSummary(),
+            // Where and how to pay a bank-transfer order (null for cash on delivery).
+            'payment' => PaymentInstructions::for($order),
+        ]);
     }
 }

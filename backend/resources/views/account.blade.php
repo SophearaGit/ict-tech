@@ -123,6 +123,7 @@
             ${o.items.map(i => `<li>${Number(i.quantity)} × ${escapeHtml(i.name)}</li>`).join('')}
           </ul>
           <p class="font-semibold text-gray-900 dark:text-white">$${Number(o.total).toFixed(2)}</p>
+          ${paymentInstructionsHTML(o.payment)}
         </div>`).join('');
     } catch (e) {
       box.innerHTML = '<p class="text-sm text-red-500">Could not load your orders. Please refresh.</p>';

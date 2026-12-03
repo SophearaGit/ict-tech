@@ -481,7 +481,6 @@ function toggleCart() {
   drawer.classList.toggle('translate-x-full', !cartOpen);
   overlay.classList.toggle('hidden', !cartOpen);
   if (!cartOpen) {
-    clearInterval(_checkoutTimerId);
     destroyCheckoutMap();
     _checkoutState = null;
   }
@@ -489,9 +488,11 @@ function toggleCart() {
 }
 
 /* ══════════════════════════════════════════════════════════════════
-    CHECKOUT ("Confirm Booking")  —  phone + location → demo payment QR
-    with a 10-minute countdown. Client-side only: no real payment
-    gateway exists here, so the QR is clearly labelled as a demo.
+    CHECKOUT ("Confirm Booking")  —  phone + location → review → the order
+    is placed on the server. A bank-transfer (ABA) order then shows the
+    shop's own account and the order number to use as the transfer note;
+    the admin marks it paid by hand after checking the bank app. Nothing
+    here takes a payment, and no customer detail leaves the site.
 ══════════════════════════════════════════════════════════════════ */
 // L.Icon.Default._getIconUrl() always prefixes its own auto-detected image
 // path onto iconUrl/shadowUrl, even when they're already absolute — so
@@ -507,11 +508,10 @@ const _checkoutPinIcon = (typeof L !== 'undefined') ? L.icon({
   shadowSize: [41, 41],
 }) : null;
 
-let _checkoutState = null;   // null | 'contact' | 'payment' | 'expired' | 'success'
-let _checkoutOrder = null;   // { phone, address, coords, total, expiresAt, paymentMethod, number } — number/total come from the server on success
+let _checkoutState = null;   // null | 'contact' | 'payment' (review) | 'success'
+let _checkoutOrder = null;   // { phone, address, coords, total, paymentMethod, number, payment } — number/total/payment come from the server on success
 let _checkoutSubmitting = false; // true while POST /checkout is in flight (blocks double-clicks)
 let _checkoutCoords = null;  // { lat, lng } once shared
-let _checkoutTimerId = null;
 let _checkoutMap = null;     // Leaflet map instance, once the pin map is shown
 let _checkoutMarker = null;  // Leaflet draggable marker
 let _checkoutPaymentMethod = 'aba'; // 'aba' | 'cod' — chosen on the contact step
@@ -524,7 +524,6 @@ function startCheckout() {
 }
 
 function cancelCheckout() {
-  clearInterval(_checkoutTimerId);
   destroyCheckoutMap();
   _checkoutState = null;
   renderCartDrawer();
@@ -629,37 +628,9 @@ function handleCheckoutContactSubmit() {
   destroyCheckoutMap();
   _checkoutState = 'payment';
   renderCartDrawer();
-  // Cash on delivery has no online payment window to time out — the QR/countdown is ABA-only.
-  if (_checkoutOrder.paymentMethod === 'aba') {
-    startCheckoutCountdown();
-  }
 }
 
-function startCheckoutCountdown() {
-  clearInterval(_checkoutTimerId);
-  const endsAt = Date.now() + 10 * 60 * 1000;
-  _checkoutOrder.expiresAt = endsAt;
-
-  const tick = () => {
-    const remaining = endsAt - Date.now();
-    if (remaining <= 0) {
-      clearInterval(_checkoutTimerId);
-      _checkoutState = 'expired';
-      renderCartDrawer();
-      return;
-    }
-    const timerEl = document.getElementById('checkout-timer');
-    if (timerEl) {
-      const m = Math.floor(remaining / 60000);
-      const s = Math.floor((remaining % 60000) / 1000);
-      timerEl.textContent = `${m}:${String(s).padStart(2, '0')} remaining`;
-    }
-  };
-  tick();
-  _checkoutTimerId = setInterval(tick, 1000);
-}
-
-async function completeCheckoutPayment() {
+async function placeCheckoutOrder() {
   if (_checkoutSubmitting) return;
   _checkoutSubmitting = true;
   const confirmBtn = document.getElementById('checkout-confirm-btn');
@@ -705,19 +676,25 @@ async function completeCheckoutPayment() {
     }
 
     // The order now exists on the server — empty the cart straight away so it can't be submitted twice.
-    clearInterval(_checkoutTimerId);
     _checkoutOrder.number = data.order.number;
     _checkoutOrder.total = data.order.total;
+    _checkoutOrder.payment = data.payment || null; // where and how to pay a bank-transfer order (null for cash)
     Cart.clear();
     if (cartOpen) {
       _checkoutState = 'success';
       renderCartDrawer();
-      setTimeout(() => {
-        if (cartOpen && _checkoutState === 'success') toggleCart(); // closes the drawer; toggleCart() resets checkout state
-      }, 2200);
+      // Cash on delivery has nothing more to read, so the drawer closes by itself. A bank-transfer order stays
+      // open until the customer has the account details and presses Done.
+      if (!_checkoutOrder.payment) {
+        setTimeout(() => {
+          if (cartOpen && _checkoutState === 'success') toggleCart(); // closes the drawer; toggleCart() resets checkout state
+        }, 2200);
+      }
     } else {
       _checkoutState = null;
-      showToast(`Order ${data.order.number} placed`);
+      showToast(_checkoutOrder.payment
+        ? `Order ${data.order.number} placed. See My orders for how to pay.`
+        : `Order ${data.order.number} placed`);
     }
   } catch (e) {
     _checkoutMsg('Network error — please try again.', 'error');
@@ -771,7 +748,7 @@ function checkoutContactFormHTML() {
             <button type="button" data-payment-method="aba" onclick="setCheckoutPaymentMethod('aba')"
               class="${checkoutMethodBtnClasses(_checkoutPaymentMethod === 'aba')}">
               <span class="text-xl" aria-hidden="true">🏦</span>
-              <span>ABA KHQR</span>
+              <span>Bank transfer (ABA)</span>
             </button>
             <button type="button" data-payment-method="cod" onclick="setCheckoutPaymentMethod('cod')"
               class="${checkoutMethodBtnClasses(_checkoutPaymentMethod === 'cod')}">
@@ -807,40 +784,64 @@ function checkoutPaymentStepHTML() {
       </div>`;
   }
 
-  const qrPayload = `ICTTECH-PAY|amount:${order.total.toFixed(2)}|phone:${order.phone}`;
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(qrPayload)}`;
   return `
-    <div class="flex flex-col items-center text-center py-4">
+    <div class="flex flex-col items-center text-center py-6">
       <div id="checkout-contact-message" class="hidden"></div>
-      <div class="glass-panel bg-white p-4 rounded-2xl border border-gray-100 my-4">
-        <img src="${qrUrl}" alt="ABA KHQR payment code" width="220" height="220" class="rounded-xl" />
-      </div>
-      <p class="text-2xl font-bold text-gray-900 dark:text-white mb-1">$${order.total.toFixed(2)}</p>
-      <p id="checkout-timer" class="text-sm font-semibold text-indigo-600 dark:text-indigo-400 mb-2">10:00 remaining</p>
-      <p class="text-xs text-gray-400 max-w-xs">Scan with your ABA Mobile app to pay. This is a demo QR — no real payment is processed.</p>
+      <div class="text-5xl mb-3" aria-hidden="true">🏦</div>
+      <p class="text-2xl font-bold text-gray-900 dark:text-white mb-2">$${order.total.toFixed(2)}</p>
+      <p class="text-sm text-gray-500 dark:text-gray-400 max-w-xs mb-2">You pay by bank transfer. After you place the order we show you our ABA account and your order number to write as the transfer note.</p>
+      <p class="text-xs text-gray-400 max-w-xs">We confirm your order when the money arrives.</p>
     </div>`;
 }
 
-function checkoutExpiredStepHTML() {
+// The shop's account, the amount and the order number a customer needs to pay a bank-transfer order. `payment`
+// comes from the server (null for cash on delivery or an order that is already paid), so nothing is drawn then.
+// Used by the order confirmation and by "My orders" on the account page.
+function paymentInstructionsHTML(payment, phone) {
+  if (!payment) return '';
+  const amount = `$${Number(payment.amount).toFixed(2)}`;
+  const reference = escapeHtml(payment.reference);
+  const box = 'w-full text-left rounded-2xl border border-indigo-100 dark:border-indigo-400/30 bg-indigo-50/60 dark:bg-indigo-500/10 p-4 mt-3';
+
+  if (!payment.configured) {
+    return `
+      <div class="${box}">
+        <p class="text-sm font-semibold text-gray-900 dark:text-white mb-1">Payment needed: ${amount}</p>
+        <p class="text-xs text-gray-500 dark:text-gray-300">We will contact you${phone ? ` at ${escapeHtml(phone)}` : ''} with our bank details. Please keep your order number <strong>${reference}</strong>.</p>
+      </div>`;
+  }
+
+  const row = (label, value) => value
+    ? `<div class="flex justify-between gap-3 text-sm py-0.5"><span class="text-gray-500 dark:text-gray-300">${label}</span><span class="font-semibold text-gray-900 dark:text-white text-right break-all">${escapeHtml(value)}</span></div>`
+    : '';
+  const qr = safeImageUrl(payment.qr_image)
+    ? `<img src="${escapeAttr(safeImageUrl(payment.qr_image))}" alt="Our ABA QR code" class="w-40 h-40 object-contain mx-auto rounded-xl bg-white p-2 mb-3" />`
+    : '';
   return `
-    <div class="flex flex-col items-center text-center py-10">
-      <div class="text-4xl mb-3">⏰</div>
-      <h3 class="font-bold text-gray-900 dark:text-white mb-1">Payment window expired</h3>
-      <p class="text-sm text-gray-400 max-w-xs">Your 10-minute payment window has ended. Generate a new QR code to try again.</p>
+    <div class="${box}">
+      <p class="text-sm font-semibold text-gray-900 dark:text-white mb-2">Send ${amount} by bank transfer</p>
+      ${qr}
+      ${row('Bank', payment.bank)}
+      ${row('Account name', payment.account_name)}
+      ${row('Account number', payment.account_number)}
+      ${row('Transfer note', payment.reference)}
+      <p class="text-xs text-gray-500 dark:text-gray-300 mt-3">Write <strong>${reference}</strong> in the transfer note so we can match your payment. We confirm your order once it arrives.</p>
     </div>`;
 }
 
 function checkoutSuccessStepHTML() {
   const order = _checkoutOrder;
-  const codNote = order.paymentMethod === 'cod'
+  const isCod = order.paymentMethod === 'cod';
+  const codNote = isCod
     ? `<p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Please have <strong>$${order.total.toFixed(2)}</strong> ready in cash.</p>`
     : '';
   return `
-    <div class="flex flex-col items-center text-center py-10">
-      <div class="text-5xl mb-3">✅</div>
-      <h3 class="font-bold text-gray-900 dark:text-white mb-1">Booking confirmed!</h3>
+    <div class="flex flex-col items-center text-center py-8">
+      <div class="text-5xl mb-3">${isCod ? '✅' : '🧾'}</div>
+      <h3 class="font-bold text-gray-900 dark:text-white mb-1">${isCod ? 'Booking confirmed!' : 'Order placed. Payment needed.'}</h3>
       <p class="text-sm text-gray-500 dark:text-gray-400 mb-1">Order <span class="font-semibold text-gray-800 dark:text-white">#${escapeHtml(order.number)}</span></p>
-      <p class="text-sm text-gray-400">We'll contact you at ${escapeHtml(order.phone)} to confirm delivery.</p>
+      ${paymentInstructionsHTML(order.payment, order.phone)}
+      <p class="text-sm text-gray-400 mt-3">We'll contact you at ${escapeHtml(order.phone)} to confirm delivery.</p>
       ${codNote}
     </div>`;
 }
@@ -858,16 +859,14 @@ function renderCheckoutStep(itemsEl, footerEl) {
     itemsEl.innerHTML = checkoutPaymentStepHTML();
     const isCod = _checkoutOrder.paymentMethod === 'cod';
     footerEl.innerHTML = `
-      <button id="checkout-confirm-btn" onclick="completeCheckoutPayment()" class="${primaryBtnClasses} bg-green-600 hover:bg-green-700 disabled:opacity-60 disabled:cursor-not-allowed">${isCod ? 'Confirm Order' : "I've completed payment"}</button>
-      ${cancelBtnHTML}`;
-  } else if (_checkoutState === 'expired') {
-    itemsEl.innerHTML = checkoutExpiredStepHTML();
-    footerEl.innerHTML = `
-      <button onclick="_checkoutState='payment'; renderCartDrawer(); startCheckoutCountdown();" class="${primaryBtnClasses} bg-indigo-500 hover:bg-indigo-600">Generate new QR</button>
+      <button id="checkout-confirm-btn" onclick="placeCheckoutOrder()" class="${primaryBtnClasses} bg-green-600 hover:bg-green-700 disabled:opacity-60 disabled:cursor-not-allowed">${isCod ? 'Confirm Order' : 'Place order'}</button>
       ${cancelBtnHTML}`;
   } else if (_checkoutState === 'success') {
     itemsEl.innerHTML = checkoutSuccessStepHTML();
-    footerEl.innerHTML = '';
+    // A bank-transfer order stays on screen until the customer has the details; cash on delivery closes itself.
+    footerEl.innerHTML = _checkoutOrder.payment
+      ? `<button onclick="toggleCart()" class="${primaryBtnClasses} bg-indigo-500 hover:bg-indigo-600">Done</button>`
+      : '';
   }
 }
 
