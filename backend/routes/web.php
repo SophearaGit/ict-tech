@@ -33,7 +33,7 @@ Route::get('/shop/{category}', [ShopController::class, 'category'])->name('shop.
 Route::get('/contact', function () {
     return view('contact');
 })->name('contact');
-Route::post('/contact', [ContactController::class, 'store'])->name('contact.submit');
+Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:contact')->name('contact.submit');
 
 // Privacy policy page (also referenced from Google OAuth consent screen config)
 Route::get('/privacy', function () {
@@ -45,12 +45,12 @@ Route::get('/account', function () {
     return view('account');
 })->name('account');
 
-Route::post('/register', [CustomerAuthController::class, 'register'])->name('register');
-Route::post('/login', [CustomerAuthController::class, 'login'])->name('login');
+Route::post('/register', [CustomerAuthController::class, 'register'])->middleware('throttle:customer-register')->name('register');
+Route::post('/login', [CustomerAuthController::class, 'login'])->middleware('throttle:customer-login')->name('login');
 Route::post('/logout', [CustomerAuthController::class, 'logout'])->name('logout');
 
-Route::post('/forgot-password', [PasswordResetController::class, 'sendCode'])->name('password.email');
-Route::post('/reset-password', [PasswordResetController::class, 'reset'])->name('password.update');
+Route::post('/forgot-password', [PasswordResetController::class, 'sendCode'])->middleware('throttle:password-forgot')->name('password.email');
+Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:password-reset')->name('password.update');
 
 Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->name('google.redirect');
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('google.callback');
@@ -62,7 +62,7 @@ Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('thro
 Route::get('/orders', [CustomerOrderController::class, 'index'])->name('orders');
 
 Route::get('/admin/login',[AdminAuthController::class, 'showLoginForm'])->name('admin-login');
-Route::post('/admin/login', [AdminAuthController::class, 'login'])->name('admin-login.attempt');
+Route::post('/admin/login', [AdminAuthController::class, 'login'])->middleware('throttle:admin-login')->name('admin-login.attempt');
 Route::post('/admin/logout', [AdminAuthController::class, 'logout'])->name('admin-logout');
 
 Route::middleware('admin')->group(function () {

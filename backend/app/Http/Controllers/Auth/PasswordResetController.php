@@ -10,11 +10,14 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
 class PasswordResetController extends Controller
 {
     private const CODE_EXPIRY_MINUTES = 15;
+    private const MAX_WRONG_CODES = 5;
 
     public function sendCode(Request $request)
     {
@@ -38,6 +41,7 @@ class PasswordResetController extends Controller
             ['email' => $email],
             ['token' => Hash::make($code), 'created_at' => now()]
         );
+        RateLimiter::clear('reset-code:'.Str::lower($email)); // a new code starts with a fresh count
 
         Mail::to($email)->send(new PasswordResetCodeMail($code));
 
@@ -58,9 +62,22 @@ class PasswordResetController extends Controller
 
         $data = $validator->validated();
 
+        // Wrong codes are counted per email, whatever address they come from: after MAX_WRONG_CODES the code is
+        // thrown away, so a 6-digit code cannot be guessed by a script (or by many scripts together).
+        $attemptsKey = 'reset-code:'.Str::lower($data['email']);
+
+        if (RateLimiter::tooManyAttempts($attemptsKey, self::MAX_WRONG_CODES)) {
+            DB::table('password_reset_tokens')->where('email', $data['email'])->delete();
+            RateLimiter::clear($attemptsKey);
+
+            return response()->json(['ok' => false, 'error' => 'Too many wrong codes. Please request a new code.'], 422);
+        }
+
         $record = DB::table('password_reset_tokens')->where('email', $data['email'])->first();
 
         if (! $record || ! Hash::check($data['code'], $record->token)) {
+            RateLimiter::hit($attemptsKey, self::CODE_EXPIRY_MINUTES * 60);
+
             return response()->json(['ok' => false, 'error' => 'Invalid or expired code.'], 422);
         }
 
@@ -80,6 +97,7 @@ class PasswordResetController extends Controller
         $user->save();
 
         DB::table('password_reset_tokens')->where('email', $data['email'])->delete();
+        RateLimiter::clear($attemptsKey);
 
         return response()->json(['ok' => true]);
     }

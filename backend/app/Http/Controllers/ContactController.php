@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ContactMessage;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 
 class ContactController extends Controller
 {
@@ -13,10 +14,17 @@ class ContactController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
             'subject' => ['nullable', 'string', 'max:255'],
-            'message' => ['required', 'string'],
+            'message' => ['required', 'string', 'max:5000'],
+            'website' => ['nullable', 'string'],
         ]);
 
-        ContactMessage::create($validated);
+        // `website` is a field people never see (it is hidden on the form). Only a script fills it in, so such a
+        // message is dropped, with the same "ok" a real one gets so the script learns nothing.
+        if (filled($validated['website'] ?? null)) {
+            return response()->json(['ok' => true]);
+        }
+
+        ContactMessage::create(Arr::only($validated, ['name', 'email', 'subject', 'message']));
 
         return response()->json(['ok' => true]);
     }

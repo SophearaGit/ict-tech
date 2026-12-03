@@ -55,6 +55,12 @@
           </div>
         </div>
 
+        <!-- Keep signed in (off by default) -->
+        <label class="flex items-center gap-2 text-sm text-gray-600 cursor-pointer select-none">
+          <input type="checkbox" name="remember" value="1" class="rounded border-gray-300"/>
+          Keep me signed in on this computer
+        </label>
+
         <!-- Submit -->
         <button type="submit"
           class="w-full bg-gray-900 hover:bg-indigo-600 text-white font-semibold py-3.5 rounded-2xl text-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 flex items-center justify-center gap-2">

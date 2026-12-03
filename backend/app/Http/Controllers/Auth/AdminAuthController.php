@@ -22,7 +22,9 @@ class AdminAuthController extends Controller
 
         $guard = Auth::guard('admin');
 
-        if (! $guard->attempt($credentials + ['is_active' => true], remember: true)) {
+        // Signed in for this browser session only, unless "Keep me signed in" is ticked (a long-lived cookie
+        // on a shared computer is a standing way into the admin).
+        if (! $guard->attempt($credentials + ['is_active' => true], remember: $request->boolean('remember'))) {
             return back()->withErrors(['email' => 'Invalid credentials.'])->onlyInput('email');
         }
 

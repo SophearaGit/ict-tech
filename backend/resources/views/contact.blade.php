@@ -127,6 +127,11 @@
             <p class="error-msg text-red-500 text-xs mt-1 hidden" id="err-message">Please enter a message.</p>
           </div>
 
+          <!-- Spam trap: people never see or fill this; scripts do (the server drops such messages) -->
+          <div class="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true">
+            <label>Leave this field empty <input type="text" name="website" id="field-website" tabindex="-1" autocomplete="off"/></label>
+          </div>
+
           <!-- Submit -->
           <button type="submit" id="submit-btn"
             class="w-full bg-gray-900 hover:bg-indigo-600 text-white font-semibold py-4 rounded-2xl text-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 flex items-center justify-center gap-2">
@@ -210,18 +215,23 @@
         email: email.value.trim(),
         subject: form.subject.value,
         message: message.value.trim(),
+        website: document.getElementById('field-website').value,
       }),
     })
-      .then(res => {
-        if (!res.ok) throw new Error('Request failed');
+      .then(async res => {
+        if (!res.ok) {
+          // The server's own words for a refusal (too many messages, message too long...).
+          const data = await res.json().catch(() => null);
+          throw new Error((data && (data.error || data.message)) || 'Request failed');
+        }
         form.classList.add('hidden');
         document.getElementById('form-success').classList.remove('hidden');
       })
-      .catch(() => {
+      .catch(err => {
         btn.disabled = false;
         txt.textContent = 'Send Message';
         spinner.classList.add('hidden');
-        showToast('Something went wrong — please try again.');
+        showToast(err.message && err.message !== 'Request failed' ? err.message : 'Something went wrong — please try again.');
       });
   }
 

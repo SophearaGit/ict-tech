@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Support\RateLimits;
 use App\Support\ShopCategories;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -21,6 +22,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        RateLimits::register();
+
         // The page layout needs the categories that are switched ON (the shop menu) and the icon of EVERY
         // category (window.CATEGORY_ICONS, read by the shop and cart scripts).
         View::composer('layouts.app', function ($view) {
