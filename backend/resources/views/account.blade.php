@@ -51,7 +51,7 @@
     const user = Auth.getCurrentUser();
     user ? renderWelcome(user) : renderLoginView();
     @if (session('auth_error'))
-      authMsg(@json(session('auth_error')), 'error');
+      authMsg({{ \Illuminate\Support\Js::from(session('auth_error')) }}, 'error');
     @endif
   }
 
@@ -148,7 +148,7 @@
   }
 
   /* false until the server has its GOOGLE_* settings: then the button (and its "or" line) is not drawn at all */
-  const googleReady = @json(\App\Support\GoogleLogin::isSetUp());
+  const googleReady = {{ \Illuminate\Support\Js::from(\App\Support\GoogleLogin::isSetUp()) }};
 
   function googleButtonHTML() {
     if (!googleReady) return '';

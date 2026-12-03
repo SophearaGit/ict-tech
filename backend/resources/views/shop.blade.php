@@ -175,7 +175,7 @@
 
 @section('pre-scripts')
 <script>
-  window.__FAVORITE_IDS__ = @json($favoriteIds);
+  window.__FAVORITE_IDS__ = {{ \Illuminate\Support\Js::from($favoriteIds) }};
 </script>
 @endsection
 
@@ -184,16 +184,16 @@
   $shopCategory = $category ? ['slug' => $category['slug']] : null;
 @endphp
 <script>
-  const PRODUCTS = @json($products);
+  const PRODUCTS = {{ \Illuminate\Support\Js::from($products) }};
   const CATEGORIES = [
     @foreach ($categories as $cat)
-    { slug: @json($cat['slug']), label: @json($cat['label']), icon: @json($cat['icon']), desc: @json($cat['desc']) },
+    { slug: {{ \Illuminate\Support\Js::from($cat['slug']) }}, label: {{ \Illuminate\Support\Js::from($cat['label']) }}, icon: {{ \Illuminate\Support\Js::from($cat['icon']) }}, desc: {{ \Illuminate\Support\Js::from($cat['desc']) }} },
     @endforeach
   ];
   // Set on /shop/{category}: shop.js adds an "All brands" pill to the brand row.
   // null on the full /shop page.
-  const SHOP_CATEGORY = @json($shopCategory);
-  const BRANDS = @json($brands);
+  const SHOP_CATEGORY = {{ \Illuminate\Support\Js::from($shopCategory) }};
+  const BRANDS = {{ \Illuminate\Support\Js::from($brands) }};
 </script>
 <script src="{{ asset('assets/js/shop.js') }}"></script>
 @endsection

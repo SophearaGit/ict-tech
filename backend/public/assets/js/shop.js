@@ -19,7 +19,7 @@ let currentSort      = "default";
 ══════════════════════════════════════════════════════════════════ */
 function productCardHTML(p, index) {
   const specBadges = (p.specs || [])
-    .map(s => `<span class="inline-block bg-gray-100 text-gray-500 text-[11px] font-medium px-2 py-0.5 rounded-full">${s}</span>`)
+    .map(s => `<span class="inline-block bg-gray-100 text-gray-500 text-[11px] font-medium px-2 py-0.5 rounded-full">${escapeHtml(s)}</span>`)
     .join("");
 
   const trendingBadge = p.trending
@@ -30,52 +30,64 @@ function productCardHTML(p, index) {
 
   const labelBadge = p.badge
     ? `<span class="absolute top-3 right-3 z-10 bg-white/90 backdrop-blur-sm text-gray-700 text-[10px] font-bold uppercase tracking-wide px-2.5 py-1 rounded-full shadow-sm border border-gray-100">
-        ${p.badge}
+        ${escapeHtml(p.badge)}
         </span>`
     : "";
 
-  // Serialise for the cart button — escape quotes so it's safe in an attribute
-  const productJSON = JSON.stringify(p).replace(/"/g, "&quot;");
+  // Everything below that came from the database (name, brand, type, description, specs, badge, image) is
+  // escaped: an admin can type anything there, and it must show as text, never run as markup.
   const isFav = Favorites.isFavorited(p.id);
+  const id = Number(p.id);
+  const nameAttr = escapeAttr(p.name);
+  const image = safeImageUrl(p.image);
+  const fallbackIcon = categoryIconFor(p.category);
 
-  return `
-    <article
-      class="product-card glass-panel dark:bg-neutral-800 dark:border-none group bg-white/70 backdrop-blur-md rounded-2xl border border-gray-100 shadow-sm overflow-hidden hover:shadow-md hover:-translate-y-1 transition-all duration-200 flex flex-col"
-      style="animation-delay:${index * 40}ms"
-      aria-label="${p.name} by ${p.brand}"
-    >
-      <!-- ── Image ── -->
-      <div class="relative bg-gradient-to-br from-gray-50 to-gray-100 h-48 overflow-hidden flex-shrink-0">
-        ${trendingBadge}
-        ${labelBadge}
-        <img
-          src="${p.image}"
-          alt="${p.imageAlt}"
+  // A product with no picture (one added in the admin without an image) shows its category icon, and a
+  // broken picture falls back to the same icon.
+  const picture = image
+    ? `<img
+          src="${escapeAttr(image)}"
+          alt="${escapeAttr(p.imageAlt || p.name)}"
           loading="lazy"
           class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
           onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
         />
         <!-- Fallback if image fails -->
         <div class="absolute inset-0 hidden items-center justify-center text-6xl bg-gray-50" aria-hidden="true">
-          ${categoryIconFor(p.category)}
-        </div>
+          ${fallbackIcon}
+        </div>`
+    : `<div class="absolute inset-0 flex items-center justify-center text-6xl bg-gray-50" aria-hidden="true">
+          ${fallbackIcon}
+        </div>`;
+
+  return `
+    <article
+      class="product-card glass-panel dark:bg-neutral-800 dark:border-none group bg-white/70 backdrop-blur-md rounded-2xl border border-gray-100 shadow-sm overflow-hidden hover:shadow-md hover:-translate-y-1 transition-all duration-200 flex flex-col"
+      style="animation-delay:${index * 40}ms"
+      aria-label="${nameAttr} by ${escapeAttr(p.brand)}"
+    >
+      <!-- ── Image ── -->
+      <div class="relative bg-gradient-to-br from-gray-50 to-gray-100 h-48 overflow-hidden flex-shrink-0">
+        ${trendingBadge}
+        ${labelBadge}
+        ${picture}
       </div>
 
       <!-- ── Info ── -->
       <div class="p-4 flex flex-col flex-1">
         <!-- Brand · Type -->
         <div class="text-[10px] font-semibold uppercase tracking-widest text-indigo-400 mb-0.5">
-          ${p.brand} · ${p.type}
+          ${escapeHtml(p.brand)}${p.type ? ` · ${escapeHtml(p.type)}` : ""}
         </div>
 
         <!-- Name -->
         <h3 class=" dark:text-white font-bold text-gray-900 text-md leading-snug mb-1.5 ">
-          ${p.name}
+          ${escapeHtml(p.name)}
         </h3>
 
         <!-- Description -->
         <p class=" dark:text-white text-gray-400 text-sm leading-relaxed mb-2.5 line-clamp-2 flex-1">
-          ${p.desc}
+          ${escapeHtml(p.desc || "")}
         </p>
 
         <!-- Spec badges -->
@@ -89,21 +101,28 @@ function productCardHTML(p, index) {
             $${p.price.toLocaleString()}
           </span>
           <div class="flex items-center gap-2">
-            <button onclick="handleFavoriteToggle(this, ${p.id})" data-fav-btn
-              aria-label="${isFav ? `Remove ${p.name} from favorites` : `Save ${p.name} to favorites`}"
+            <button onclick="handleFavoriteToggle(this, ${id})" data-fav-btn
+              aria-label="${isFav ? `Remove ${nameAttr} from favorites` : `Save ${nameAttr} to favorites`}"
               aria-pressed="${isFav ? 'true' : 'false'}"
               class="glass-icon-btn p-2 rounded-full border border-gray-200 dark:border-gray-700 transition-colors ${isFav ? 'text-red-500' : 'text-gray-400 hover:text-red-400'}">
               <svg class="w-4 h-4" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/>
               </svg>
             </button>
-            <button onclick="Cart.add(${productJSON})" aria-label="Add ${p.name} to cart" class="bg-gray-900 hover:bg-indigo-500 dark:hover:bg-indigo-500 dark:bg-neutral-900 focus:bg-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-1 text-white text-xs font-semibold px-4 py-2 rounded-full transition-colors duration-200 active:scale-95" >
+            <button onclick="addToCart(${id})" aria-label="Add ${nameAttr} to cart" class="bg-gray-900 hover:bg-indigo-500 dark:hover:bg-indigo-500 dark:bg-neutral-900 focus:bg-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-1 text-white text-xs font-semibold px-4 py-2 rounded-full transition-colors duration-200 active:scale-95" >
               Add to cart
             </button>
           </div>
         </div>
       </div>
     </article>`;
+}
+
+/* The card's "Add to cart" button only carries the product's number; the product itself is looked up
+   here, so no product text is ever written into an onclick attribute. */
+function addToCart(id) {
+  const product = PRODUCTS.find(p => Number(p.id) === id);
+  if (product) Cart.add(product);
 }
 
 /* ══════════════════════════════════════════════════════════════════
@@ -412,8 +431,8 @@ function buildFilterUI() {
     // render cat button
     const catTabs = CATEGORIES.map(c => `
       <button
-        data-category="${c.slug}"
-        onclick="setCategory('${c.slug}')"
+        data-category="${escapeAttr(c.slug)}"
+        onclick="setCategory(this.dataset.category)"
         aria-pressed="false"
         class="cat-tab glass-chip relative z-10 text-sm font-bold px-4 py-2 rounded-full backdrop-blur-md transition-all duration-200 bg-white/50 text-gray-600 dark:text-gray-300 whitespace-nowrap flex items-center gap-1.5"
       >
@@ -429,16 +448,16 @@ function buildFilterUI() {
   if (brandContainer) {
     // A brand with a logo shows it as a small round picture before its name (decorative: the name is
     // the label). The address was built by the server from a file name it generated itself.
-    const brandLogo = b => b.logo
-      ? `<img src="${String(b.logo).replace(/"/g, "&quot;")}" alt="" loading="lazy" class="w-5 h-5 rounded-full object-cover shrink-0">`
+    const brandLogo = b => safeImageUrl(b.logo)
+      ? `<img src="${escapeAttr(safeImageUrl(b.logo))}" alt="" loading="lazy" class="w-5 h-5 rounded-full object-cover shrink-0">`
       : "";
     const brandPills = BRANDS.map(b => `
       <button
-        data-brand="${b.id}"
-        onclick="setBrand('${b.id}')"
+        data-brand="${escapeAttr(b.id)}"
+        onclick="setBrand(this.dataset.brand)"
         aria-pressed="false"
         class="brand-pill glass-chip relative z-10 text-sm font-bold px-4 py-2 rounded-full backdrop-blur-md transition-all duration-200 bg-white/50 text-gray-600 dark:text-gray-300 whitespace-nowrap${b.logo ? " inline-flex items-center gap-2" : ""}"
-      >${brandLogo(b)}${b.label}</button>`).join("");
+      >${brandLogo(b)}${escapeHtml(b.label)}</button>`).join("");
 
     // On a category page the brand row is the main way to narrow the list, so give it an
     // explicit "All brands" reset (setBrand('all') clears the brand filter).

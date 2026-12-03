@@ -47,13 +47,13 @@
 
 @section('pre-scripts')
 <script>
-  window.__FAVORITE_IDS__ = @json($products->pluck('id'));
+  window.__FAVORITE_IDS__ = {{ \Illuminate\Support\Js::from($products->pluck('id')) }};
 </script>
 @endsection
 
 @section('extra-scripts')
 <script>
-  const PRODUCTS = @json($products);
+  const PRODUCTS = {{ \Illuminate\Support\Js::from($products) }};
 </script>
 <script src="{{ asset('assets/js/shop.js') }}"></script>
 @endsection

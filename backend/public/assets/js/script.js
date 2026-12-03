@@ -236,6 +236,18 @@ function escapeHtml(str) {
   return div.innerHTML;
 }
 
+// For a value placed inside a quoted HTML attribute (escapeHtml leaves quotes alone).
+function escapeAttr(str) {
+  return escapeHtml(str).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// An image address from the database, or '' when it is not a plain web or site address, so a
+// "javascript:" or "data:" address can never reach an <img src>.
+function safeImageUrl(url) {
+  const value = String(url == null ? '' : url).trim();
+  return /^(https?:\/\/|\/(?!\/))/i.test(value) ? value : '';
+}
+
 // The icon of a category code, ready to put into HTML: the admin's choice for that category
 // (window.CATEGORY_ICONS, written by the layout), or 📦 for an unknown code. Used by the shop cards and the cart.
 function categoryIconFor(category) {
@@ -859,6 +871,50 @@ function renderCheckoutStep(itemsEl, footerEl) {
   }
 }
 
+// One row of the cart drawer. Everything that came from the database (names, brand, image) is escaped.
+function cartItemHTML(item, index) {
+  // B8 — use item.image (URL) not item.emoji (undefined on tech products)
+  const categoryIcon = categoryIconFor(item.category);
+  const image = safeImageUrl(item.image);
+
+  const thumb = image
+    ? `<img src="${escapeAttr(image)}" alt="${escapeAttr(item.imageAlt || item.name)}"
+        class="w-full h-full object-cover object-center rounded-xl"
+        onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+      <span class="hidden w-full h-full items-center justify-center text-2xl">${categoryIcon}</span>`
+    : `<span class="text-2xl">${categoryIcon}</span>`;
+
+  return `
+    <div class="flex items-center gap-4 py-4 border-b border-gray-50 dark:border-neutral-700 last:border-0">
+      <div class="w-16 h-16 rounded-xl bg-gray-50 dark:bg-neutral-700 border border-gray-100 dark:border-neutral-600 overflow-hidden flex-shrink-0 flex items-center justify-center">
+        ${thumb}
+      </div>
+      <div class="flex-1 min-w-0">
+        <p class="font-medium text-md text-gray-900 truncate dark:text-white">${escapeHtml(item.name)}</p>
+        <p class="text-gray-400 text-sm uppercase tracking-wider dark:text-gray-400">${escapeHtml(item.brand)}</p>
+        <p class="text-indigo-600 dark:text-indigo-400 font-semibold text-sm mt-0.5">
+          $${Number(item.price).toLocaleString()}
+        </p>
+      </div>
+      <!-- +/- controls -->
+      <div class="flex items-center gap-1 bg-gray-50 dark:bg-neutral-700 rounded-lg p-1 border border-gray-100 dark:border-neutral-600 flex-shrink-0">
+        <button onclick="Cart.remove(${index}); renderCartDrawer();" aria-label="Decrease quantity"
+          class="w-7 h-7 flex items-center justify-center rounded-md hover:bg-white dark:hover:bg-neutral-600 hover:shadow-sm text-gray-600 dark:text-gray-300 transition-all active:scale-95">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/>
+          </svg>
+        </button>
+        <span class="text-sm font-bold text-gray-700 dark:text-gray-200 w-5 text-center">${Number(item.qty) || 0}</span>
+        <button onclick="Cart.add(Cart.getItems()[${index}]); renderCartDrawer();" aria-label="Increase quantity"
+          class="w-7 h-7 flex items-center justify-center rounded-md hover:bg-white dark:hover:bg-neutral-600 hover:shadow-sm text-gray-600 dark:text-gray-300 transition-all active:scale-95">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+          </svg>
+        </button>
+      </div>
+    </div>`;
+}
+
 /* ── Cart render ─────────────────────────────────────────────────── */
 function renderCartDrawer() {
   const items = Cart.getItems();
@@ -887,47 +943,7 @@ function renderCartDrawer() {
 
   const total = items.reduce((sum, i) => sum + (Number(i.price) || 0) * i.qty, 0);
 
-  itemsEl.innerHTML = items.map((item, index) => {
-    // B8 — use item.image (URL) not item.emoji (undefined on tech products)
-    const categoryIcon = categoryIconFor(item.category);
-
-    const thumb = item.image
-      ? `<img src="${item.image}" alt="${item.imageAlt || item.name}"
-          class="w-full h-full object-cover object-center rounded-xl"
-          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-        <span class="hidden w-full h-full items-center justify-center text-2xl">${categoryIcon}</span>`
-      : `<span class="text-2xl">${categoryIcon}</span>`;
-
-    return `
-      <div class="flex items-center gap-4 py-4 border-b border-gray-50 dark:border-neutral-700 last:border-0">
-        <div class="w-16 h-16 rounded-xl bg-gray-50 dark:bg-neutral-700 border border-gray-100 dark:border-neutral-600 overflow-hidden flex-shrink-0 flex items-center justify-center">
-          ${thumb}
-        </div>
-        <div class="flex-1 min-w-0">
-          <p class="font-medium text-md text-gray-900 truncate dark:text-white">${item.name}</p>
-          <p class="text-gray-400 text-sm uppercase tracking-wider dark:text-gray-400">${item.brand}</p>
-          <p class="text-indigo-600 dark:text-indigo-400 font-semibold text-sm mt-0.5">
-            $${Number(item.price).toLocaleString()}
-          </p>
-        </div>
-        <!-- +/- controls -->
-        <div class="flex items-center gap-1 bg-gray-50 dark:bg-neutral-700 rounded-lg p-1 border border-gray-100 dark:border-neutral-600 flex-shrink-0">
-          <button onclick="Cart.remove(${index}); renderCartDrawer();" aria-label="Decrease quantity"
-            class="w-7 h-7 flex items-center justify-center rounded-md hover:bg-white dark:hover:bg-neutral-600 hover:shadow-sm text-gray-600 dark:text-gray-300 transition-all active:scale-95">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/>
-            </svg>
-          </button>
-          <span class="text-sm font-bold text-gray-700 dark:text-gray-200 w-5 text-center">${item.qty}</span>
-          <button onclick="Cart.add(Cart.getItems()[${index}]); renderCartDrawer();" aria-label="Increase quantity"
-            class="w-7 h-7 flex items-center justify-center rounded-md hover:bg-white dark:hover:bg-neutral-600 hover:shadow-sm text-gray-600 dark:text-gray-300 transition-all active:scale-95">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-            </svg>
-          </button>
-        </div>
-      </div>`;
-  }).join('');
+  itemsEl.innerHTML = items.map(cartItemHTML).join('');
 
   const shippingNote = total >= 75
     ? `<p class="text-xs text-green-600 dark:text-green-400 font-medium mb-3">✅ Free shipping applied!</p>`

@@ -45,7 +45,7 @@ class ShopCategoriesTest extends TestCase
         $shop = $this->get(route('shop'))->assertOk();
         $this->assertSame([...self::OLD_FOUR, 'gaming-mice'], $shop->viewData('categories')->pluck('slug')->all());
         $shop->assertSee("setCategory('gaming-mice')", false);
-        $shop->assertSee('slug: "gaming-mice"', false); // the tabs script (CATEGORIES)
+        $shop->assertSee("slug: 'gaming-mice'", false); // the tabs script (CATEGORIES)
         foreach (self::OLD_FOUR as $slug) {
             $shop->assertSee("setCategory('{$slug}')", false);
         }
@@ -199,13 +199,18 @@ class ShopCategoriesTest extends TestCase
         $this->assertSame(['Gizmo', 'Qux'], $this->brandLabels($this->get(route('shop'))->assertOk()));
     }
 
-    /** The `window.CATEGORY_ICONS = {...};` map a page carries, decoded. */
+    /**
+     * The `window.CATEGORY_ICONS = JSON.parse('...');` map a page carries, decoded. The page writes it with
+     * Laravel's Js::from, which hex-escapes < > & and quotes, so the text between the quotes is itself a JSON string.
+     */
     private function iconMapOn(string $address): array
     {
         $html = $this->get($address)->assertOk()->getContent();
-        $this->assertSame(1, preg_match('/window\.CATEGORY_ICONS = (\{.*?\});/s', $html, $found), "no icon map on {$address}");
+        $this->assertSame(1, preg_match("/window\.CATEGORY_ICONS = JSON\.parse\('(.*?)'\);/s", $html, $found), "no icon map on {$address}");
 
-        return json_decode($found[1], true, flags: JSON_THROW_ON_ERROR);
+        $json = json_decode('"'.$found[1].'"', false, flags: JSON_THROW_ON_ERROR);
+
+        return json_decode($json, true, flags: JSON_THROW_ON_ERROR);
     }
 
     public function test_every_page_carries_the_category_icon_map(): void
