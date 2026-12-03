@@ -56,12 +56,24 @@ class GoogleAuthController extends Controller
             $user->is_admin = false;
         }
 
+        // A password sign-up never proves the email is the person's own, so on such an account the password
+        // may belong to someone else (who signed up with this email first). Google just proved the email, so
+        // the old password is thrown away; the owner can set a new one with "Forgot password".
+        $replacedPassword = $user->exists && $user->email_verified_at === null;
+        if ($replacedPassword) {
+            $user->password = Str::random(40);
+        }
+
         $user->email_verified_at ??= now();
         $user->save();
 
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('account', $redirect ? ['redirect' => $redirect] : []);
+        $response = redirect()->route('account', $redirect ? ['redirect' => $redirect] : []);
+
+        return $replacedPassword
+            ? $response->with('auth_notice', 'Your Google account is now linked. For your security the password set before was removed; use "Forgot password" if you want to sign in with a password again.')
+            : $response;
     }
 }

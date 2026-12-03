@@ -31,8 +31,10 @@ class PasswordResetController extends Controller
 
         $email = $validator->validated()['email'];
 
+        // The answer is the same whether or not the email has an account, so this form cannot be used to find
+        // out who has one. A code is only made and mailed when there is an account.
         if (! User::where('email', $email)->exists()) {
-            return response()->json(['ok' => false, 'error' => 'No account found with that email.'], 404);
+            return response()->json(['ok' => true]);
         }
 
         $code = (string) random_int(100000, 999999);
@@ -53,7 +55,10 @@ class PasswordResetController extends Controller
         $validator = Validator::make($request->all(), [
             'email' => ['required', 'email'],
             'code' => ['required', 'string'],
-            'password' => ['required', 'string', 'min:4'],
+            'password' => ['required', 'string', 'min:8', 'max:72'],
+        ], [
+            'password.min' => 'Password must be at least 8 characters.',
+            'password.max' => 'Password must be 72 characters or fewer.',
         ]);
 
         if ($validator->fails()) {

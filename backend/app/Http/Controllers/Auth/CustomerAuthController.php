@@ -15,7 +15,11 @@ class CustomerAuthController extends Controller
         $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:4'],
+            'password' => ['required', 'string', 'min:8', 'max:72'],
+        ], [
+            'password.min' => 'Password must be at least 8 characters.',
+            // bcrypt only reads the first 72 characters, so a longer password would be silently cut short.
+            'password.max' => 'Password must be 72 characters or fewer.',
         ]);
 
         if ($validator->fails()) {

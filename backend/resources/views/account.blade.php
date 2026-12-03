@@ -53,6 +53,9 @@
     @if (session('auth_error'))
       authMsg({{ \Illuminate\Support\Js::from(session('auth_error')) }}, 'error');
     @endif
+    @if (session('auth_notice'))
+      authMsg({{ \Illuminate\Support\Js::from(session('auth_notice')) }}, 'success');
+    @endif
   }
 
   function renderWelcome(user) {
@@ -229,7 +232,7 @@
     card.innerHTML = `
       <div id="auth-message" class="hidden"></div>
       <h1 class="font-display font-bold text-xl text-gray-900 dark:text-white mb-1 text-center">Enter your code</h1>
-      <p class="text-sm text-center text-gray-400 mb-6">We sent a 6-digit code to <strong>${escapeHtml(email)}</strong>. It expires in 15 minutes.</p>
+      <p class="text-sm text-center text-gray-400 mb-6">If <strong>${escapeHtml(email)}</strong> has an account, we sent it a 6-digit code. It expires in 15 minutes.</p>
       <div class="flex flex-col gap-4">
         <input type="hidden" id="reset-email" value="${escapeHtml(email)}"/>
         <div>
@@ -303,7 +306,7 @@
     const email = document.getElementById('register-email')?.value.trim();
     const password = document.getElementById('register-password')?.value;
     if (!username || !email || !password) { authMsg('Please fill in all fields.', 'error'); return; }
-    if (password.length < 4) { authMsg('Password must be at least 4 characters.', 'error'); return; }
+    if (password.length < 8) { authMsg('Password must be at least 8 characters.', 'error'); return; }
     const result = await Auth.register(username, email, password);
     if (!result.ok) { authMsg(result.error, 'error'); return; }
     renderAccountPage();
@@ -326,7 +329,7 @@
       return;
     }
     renderResetWithCodeView(email);
-    authMsg('Code sent — check your inbox.', 'success');
+    authMsg('If that email has an account, a code is on its way. Check your inbox.', 'success');
   }
 
   async function handleResetWithCodeSubmit() {
@@ -335,7 +338,7 @@
     const password = document.getElementById('reset-password')?.value;
     const confirm = document.getElementById('reset-password-confirm')?.value;
     if (!email || !code || !password || !confirm) { authMsg('Please fill in all fields.', 'error'); return; }
-    if (password.length < 4) { authMsg('Password must be at least 4 characters.', 'error'); return; }
+    if (password.length < 8) { authMsg('Password must be at least 8 characters.', 'error'); return; }
     if (password !== confirm) { authMsg('Passwords do not match.', 'error'); return; }
     const result = await Auth.resetPasswordWithCode(email, code, password);
     if (!result.ok) { authMsg(result.error, 'error'); return; }
