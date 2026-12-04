@@ -50,6 +50,10 @@
   function renderAccountPage() {
     const user = Auth.getCurrentUser();
     user ? renderWelcome(user) : renderLoginView();
+    // Sent here from Favorites: say why, so the sign-in form doesn't feel like a dead end.
+    if (!user && (getContinueHref().startsWith('/favorites') || new URLSearchParams(window.location.search).get('reason') === 'favorites')) {
+      authMsg('Sign in to see and save your favorites. You\'ll go straight back afterwards.', 'info');
+    }
     @if (session('auth_error'))
       authMsg({{ \Illuminate\Support\Js::from(session('auth_error')) }}, 'error');
     @endif
@@ -136,7 +140,9 @@
     el.textContent = msg;
     el.className = `text-sm rounded-xl px-4 py-2.5 mb-4 ${type === 'success'
         ? 'bg-green-50 text-green-700 border border-green-100'
-        : 'bg-red-50 text-red-600 border border-red-100'}`;
+        : type === 'info'
+          ? 'bg-indigo-50 text-indigo-700 border border-indigo-100'
+          : 'bg-red-50 text-red-600 border border-red-100'}`;
     el.classList.remove('hidden');
   }
 

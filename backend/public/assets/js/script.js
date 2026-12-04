@@ -102,10 +102,10 @@ const Favorites = (() => {
   }
 
   function promptSignIn() {
-    showToast('Sign in to save favorites');
+    showToast('Sign in to save favorites — taking you to sign in…');
     setTimeout(() => {
       const page = window.location.pathname || '/';
-      window.location.href = `/account?redirect=${encodeURIComponent(page)}`;
+      window.location.href = `/account?redirect=${encodeURIComponent(page)}&reason=favorites`;
     }, 900);
   }
 

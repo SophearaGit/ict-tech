@@ -126,7 +126,7 @@
               ['label' => 'Home', 'href' => route('home'), 'active' => request()->routeIs('home')],
               ['label' => 'Shop', 'href' => route('shop'), 'active' => request()->routeIs('shop', 'shop.category', 'product'), 'dropdown' => true],
               ['label' => 'Contact', 'href' => route('contact'), 'active' => request()->routeIs('contact')],
-              ['label' => 'Admin', 'href' => route('admin-login'), 'active' => request()->routeIs('admin-login') || request()->routeIs('admin-view')],
+              // No Admin link for customers: staff go straight to /admin/login.
             ];
           @endphp
           @foreach ($navLinks as $link)

@@ -17,7 +17,7 @@
       <section>
         <h2 class="font-display font-bold text-xl text-gray-900 dark:text-white mb-3">Information we collect</h2>
         <ul class="list-disc pl-5 space-y-2">
-          <li><strong>Account information</strong> — when you create an account or sign in with Google, we collect your name and email address.</li>
+          <li><strong>Account information</strong> — when you create an account with your email and a password, or sign in with Google, we collect your name and email address. Passwords are stored only in hashed form.</li>
           <li><strong>Contact form</strong> — if you submit our contact form, we collect your name, email, and message.</li>
           <li><strong>Checkout details</strong> — when placing an order, we collect a phone number and a delivery location (either typed in or shared via your device's location) so we can arrange delivery.</li>
           <li><strong>Favorites</strong> — if you save products to your favorites list, we store which products you've saved against your account.</li>
@@ -30,8 +30,12 @@
       </section>
 
       <section>
-        <h2 class="font-display font-bold text-xl text-gray-900 dark:text-white mb-3">Google Sign-In</h2>
-        <p>If you choose to sign in with Google, we receive your name and email address from Google to create or access your account. We do not receive your Google password or access any other Google account data.</p>
+        <h2 class="font-display font-bold text-xl text-gray-900 dark:text-white mb-3">How you sign in</h2>
+        <p>You can sign in in two ways:</p>
+        <ul class="list-disc pl-5 space-y-2 mt-2">
+          <li><strong>Email and password</strong> — the account you create on this site. If you forget your password, we email you a one-time reset code.</li>
+          <li><strong>Google</strong> — we receive your name and email address from Google to create or access your account. We never receive your Google password or any other Google account data.</li>
+        </ul>
       </section>
 
       <section>

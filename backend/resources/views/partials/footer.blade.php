@@ -5,7 +5,7 @@
     <span class="font-display font-bold text-white">ICT<span class="text-indigo-500">Tech</span></span>
     <span>© {{ now()->year }} {{ config('shop.store.name') }}. All rights reserved.</span>
     <nav aria-label="Footer links" class="flex gap-5">
-      <a href="#" class="text-gray-300 hover:text-white transition-colors">About</a>
+      <a href="{{ route('shop') }}" class="text-gray-300 hover:text-white transition-colors">Shop</a>
       <a href="{{ route('contact') }}" class="text-gray-300 hover:text-white transition-colors">Contact</a>
       <a href="{{ route('privacy') }}" class="text-gray-300 hover:text-white transition-colors">Privacy</a>
     </nav>

@@ -16,7 +16,8 @@ class FavoriteController extends Controller
                 return response()->json(['ok' => false, 'error' => 'Please sign in.'], 401);
             }
 
-            return redirect()->route('account', ['redirect' => '/favorites']);
+            // A page that says why sign-in is needed, rather than a silent jump to the login form.
+            return view('favorites', ['products' => collect(), 'guest' => true]);
         }
 
         // visible(): favorites of a switched-off brand stay saved but are hidden until the brand is ON again.
