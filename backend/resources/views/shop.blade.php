@@ -6,7 +6,7 @@
 <div class="pt-20">
   <!-- PAGE HEADER -->
   <div class="mt-6">
-    <div class="max-w-7xl mx-auto px-5 py-10">
+    <div class="max-w-7xl mx-auto px-5 pt-10 pb-4 sm:py-10">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           @if ($category)
@@ -57,7 +57,7 @@
       <div class="mt-5">
         <p class="text-[12px] font-semibold uppercase tracking-widest text-gray-400 mb-2 dark:text-white">Category</p>
         <div id="category-tabs"
-          class="pill-scroll flex gap-2 pb-1 relative"
+          class="pill-scroll -mx-5 px-5 sm:mx-0 sm:px-0 flex gap-2 pb-1 relative"
           role="group"
           aria-label="Filter by category"
         ></div>
@@ -72,7 +72,7 @@
         <div class="flex flex-col gap-3 {{ $category ? 'lg:flex-row lg:items-center lg:gap-6' : '' }}">
           <div
             id="brand-pills"
-            class="pill-scroll flex gap-2 pb-1 relative {{ $category ? 'lg:min-w-0' : '' }}"
+            class="pill-scroll -mx-5 px-5 sm:mx-0 sm:px-0 flex gap-2 pb-1 relative {{ $category ? 'lg:min-w-0' : '' }}"
             role="group"
             aria-label="Filter by brand"
           ></div>
@@ -102,7 +102,7 @@
 
   <!-- CATEGORY SHOWCASE CARDS (full shop only — a category page is already scoped) -->
   @unless ($category)
-  <section aria-label="Browse by category" class="max-w-7xl mx-auto px-5 pt-8 pb-2">
+  <section aria-label="Browse by category" class="max-w-7xl mx-auto px-5 pt-4 sm:pt-8 pb-2">
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
       @foreach ($categories as $cat)
         <button onclick="setCategory('{{ $cat['slug'] }}')" aria-label="Shop {{ $cat['label'] }}" class="cat-card glass-panel bg-white/70 backdrop-blur-md rounded-2xl border border-gray-100 shadow-sm p-4 text-left hover:border-indigo-200 dark:bg-neutral-800 dark:border-none">
@@ -153,7 +153,7 @@
     </div>
 
     <!-- Grid -->
-    <div id="product-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5" aria-label="Products"></div>
+    <div id="product-grid" class="grid grid-cols-1 min-[520px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5" aria-label="Products"></div>
   </main>
 </div>
 

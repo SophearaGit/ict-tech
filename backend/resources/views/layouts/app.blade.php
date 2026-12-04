@@ -107,9 +107,9 @@
   <!-- ─── GLOBAL NAV ─── -->
   @unless(request()->routeIs('admin-view') || request()->routeIs('admin-login'))
   <header id="nd-nav" class="glass-nav fixed top-0 inset-x-0 z-50 bg-white/80 dark:bg-neutral-900 backdrop-blur-md border-b border-gray-100/80 dark:border-gray-800 shadow-sm transition-colors">
-    <nav class="max-w-7xl mx-auto px-5 py-4 flex items-center justify-between">
+    <nav class="max-w-7xl mx-auto px-4 sm:px-5 py-4 flex items-center justify-between">
       <div class="flex items-center gap-8">
-        <a href="{{ route('home') }}" class="text-2xl font-bold text-gray-900 dark:text-white flex-shrink-0">
+        <a href="{{ route('home') }}" class="text-lg min-[360px]:text-xl sm:text-2xl font-bold text-gray-900 dark:text-white flex-shrink-0">
           ICT<span class="text-indigo-500">Tech</span>
         </a>
         <div id="nav-links-row" class="hidden md:flex items-center gap-1 relative">
@@ -172,7 +172,7 @@
           @endforeach
         </div>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1 sm:gap-2">
         <button onclick="toggleTheme()" aria-label="Toggle Dark Mode" class="glass-icon-btn border border-transparent p-2 rounded-xl transition-colors">
           <svg class="w-5 h-5 text-neutral-800 dark:text-gray-300 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />

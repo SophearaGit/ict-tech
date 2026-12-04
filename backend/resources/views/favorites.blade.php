@@ -24,7 +24,7 @@
       </div>
     @else
       <p id="product-count" class="text-md text-gray-400 font-medium mb-5" role="status" aria-live="polite" aria-atomic="true"></p>
-      <div id="product-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5" aria-label="Products"></div>
+      <div id="product-grid" class="grid grid-cols-1 min-[520px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5" aria-label="Products"></div>
     @endif
   </main>
 </div>
