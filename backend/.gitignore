@@ -26,5 +26,5 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 
-# Brand logos uploaded from the admin: data, not code. A git pull must never overwrite or remove them.
+# Brand logos and product photos uploaded from the admin: data, not code. A git pull must never overwrite or remove them.
 /public/uploads

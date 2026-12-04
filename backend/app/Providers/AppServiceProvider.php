@@ -25,7 +25,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimits::register();
 
         // The page layout needs the categories that are switched ON (the shop menu) and the icon of EVERY
-        // category (window.CATEGORY_ICONS, read by the shop and cart scripts).
+        // category (window.CATEGORY_ICONS, available to the page scripts; product pictures no longer use it).
         View::composer('layouts.app', function ($view) {
             $categories = app(ShopCategories::class);
 

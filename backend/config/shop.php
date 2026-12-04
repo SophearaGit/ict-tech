@@ -9,6 +9,14 @@ return [
     // stay on UTC. Day boundaries in the dashboard chart and the sales report use this.
     'timezone' => 'Asia/Phnom_Penh',
 
+    // The shop's public name and contact email. Every page reads them from here (titles, footers, the contact
+    // and privacy pages), so they cannot disagree. The logo itself (ICT + coloured Tech) is a picture of the
+    // brand, not text taken from here. Set SHOP_NAME / SHOP_EMAIL in .env only to override these defaults.
+    'store' => [
+        'name' => env('SHOP_NAME', 'ICTTech'),
+        'email' => env('SHOP_EMAIL', 'ICTCenter@gmail.com'),
+    ],
+
     // The first owner account, read by `php artisan db:seed` from the server's .env. Read here, not with
     // env() in the seeder, so it still works when the configuration is cached. The seeder only creates
     // this account when its email is not an admin yet; it never changes an existing admin or password.
@@ -28,6 +36,14 @@ return [
         'account_name' => env('PAY_ACCOUNT_NAME'),
         'account_number' => env('PAY_ACCOUNT_NUMBER'),
         'qr_image' => env('PAY_QR_IMAGE'),
+    ],
+
+    // Product pictures uploaded in the admin, saved the same way as the brand logos below: straight into
+    // public/, no `storage:link` needed. `path` is the public URL path of `dir`; a product's `image` column
+    // holds `/` + path + `/<random>.png`.
+    'product_images' => [
+        'dir' => public_path('uploads/products'),
+        'path' => 'uploads/products',
     ],
 
     // Brand logos are saved straight into public/ (not Laravel's storage/ folder), so no

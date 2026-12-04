@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Contact — NovaDrop')
+@section('title', 'Contact — ' . config('shop.store.name'))
 
 @section('content')
 <div class="pt-20">
@@ -34,7 +34,7 @@
           <div class="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center text-lg flex-shrink-0">📧</div>
           <div>
             <p class="font-semibold text-md text-gray-800 dark:text-white">Email</p>
-            <a href="mailto:hello@novadrop.com" class="text-indigo-500 text-sm hover:underline mt-0.5 block">ICTCenter@gmail.com</a>
+            <a href="mailto:{{ config('shop.store.email') }}" class="text-indigo-500 text-sm hover:underline mt-0.5 block">{{ config('shop.store.email') }}</a>
           </div>
         </div>
         <div class="flex items-start gap-4">
@@ -147,18 +147,7 @@
   </section>
 </div>
 
-<!-- FOOTER -->
-<footer class="bg-black py-8">
-  <div class="max-w-7xl mx-auto px-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-md text-gray-400">
-    <span class="font-bold text-white">ICT<span class="text-indigo-500">Tech</span></span>
-    <span>© 2025 ICTTech. All rights reserved.</span>
-    <div class="flex gap-5">
-      <a href="#" class="text-gray-300 hover:text-white transition-colors">About</a>
-      <a href="{{ route('contact') }}" class="text-gray-300 hover:text-white transition-colors">Contact</a>
-      <a href="{{ route('privacy') }}" class="text-gray-300 hover:text-white transition-colors">Privacy</a>
-    </div>
-  </div>
-</footer>
+@include('partials.footer')
 @endsection
 
 @section('extra-scripts')

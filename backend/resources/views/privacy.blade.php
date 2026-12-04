@@ -1,16 +1,16 @@
 @extends('layouts.app')
 
-@section('title', 'Privacy Policy — ICTTech')
+@section('title', 'Privacy Policy — ' . config('shop.store.name'))
 
 @section('content')
 <div class="pt-24 pb-20">
   <div class="max-w-3xl mx-auto px-5">
     <h1 class="font-display font-bold text-3xl sm:text-4xl text-gray-900 dark:text-white mb-2">Privacy Policy</h1>
-    <p class="text-sm text-gray-400 mb-10">Last updated: September 30, 2026</p>
+    <p class="text-sm text-gray-400 mb-10">Last updated: December 4, 2026</p>
 
     <div class="prose prose-gray dark:prose-invert max-w-none space-y-8 text-gray-600 dark:text-gray-300 leading-relaxed">
       <p>
-        ICTTech ("we," "us") operates ict-tech.ictcenter.blog. This page explains what information we
+        {{ config('shop.store.name') }} ("we," "us") operates ict-tech.ictcenter.blog. This page explains what information we
         collect from visitors and customers, and how we use it.
       </p>
 
@@ -41,7 +41,7 @@
 
       <section>
         <h2 class="font-display font-bold text-xl text-gray-900 dark:text-white mb-3">Third-party services</h2>
-        <p>Pages on this site may load fonts, maps, or QR codes from third-party services (Google Fonts, OpenStreetMap, and a QR code generator) to display content. These services may receive standard technical information (like your IP address) as part of loading that content.</p>
+        <p>Pages on this site may load fonts (Google Fonts), maps (OpenStreetMap), a video (YouTube), page code (Tailwind CSS and cdnjs) and, for some products, pictures (Unsplash) from those services' own servers. These services may receive standard technical information (like your IP address) as part of loading that content.</p>
       </section>
 
       <section>
@@ -51,7 +51,7 @@
 
       <section>
         <h2 class="font-display font-bold text-xl text-gray-900 dark:text-white mb-3">Contact us</h2>
-        <p>Questions about this policy? Contact us at <a href="mailto:vechakasysothonyeong@gmail.com" class="text-indigo-500 hover:underline">vechakasysothonyeong@gmail.com</a>.</p>
+        <p>Questions about this policy? Contact us at <a href="mailto:{{ config('shop.store.email') }}" class="text-indigo-500 hover:underline">{{ config('shop.store.email') }}</a>.</p>
       </section>
     </div>
 

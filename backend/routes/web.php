@@ -76,6 +76,8 @@ Route::middleware('admin')->group(function () {
     Route::post('/admin/products', [ProductController::class, 'store'])->name('admin-products.store');
     Route::put('/admin/products/{product}', [ProductController::class, 'update'])->name('admin-products.update');
     Route::delete('/admin/products/{product}', [ProductController::class, 'destroy'])->name('admin-products.destroy');
+    Route::post('/admin/products/{product}/image', [ProductController::class, 'storeImage'])->name('admin-products.image.store');
+    Route::delete('/admin/products/{product}/image', [ProductController::class, 'destroyImage'])->name('admin-products.image.destroy');
 
     Route::get('/admin/brands', [BrandController::class, 'index'])->name('admin-brands.index');
     Route::post('/admin/brands', [BrandController::class, 'store'])->name('admin-brands.store');

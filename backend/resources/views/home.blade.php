@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'ICT — Technology')
+@section('title', config('shop.store.name') . ' — Technology')
 
 @section('extra-styles')
 <style>
@@ -149,7 +149,7 @@
   <section class=" bg-gray-50 dark:bg-neutral-900 py-16 px-4 transition-colors ">
     <div class="w-screen relative left-1/2 -translate-x-1/2 px-4 sm:px-6 text-center">
         <h2 class="text-4xl font-bold bg-clip-text text-gray-700 dark:text-white mb-10">
-          Why ICT-Tech is the best place to buy product ?
+          Why {{ config('shop.store.name') }} is the best place to buy product ?
         </h2>
         <p class="text-gray-400 max-w-lg mx-auto text-lg mt-10">We offered an exclusive gadgets, delivered with trust.</p>
         <div id="support-carousel" class="flex gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory mt-16 mb-10 pb-4 -mx-4 pl-8 pr-4 sm:-mx-6 sm:pl-16 sm:pr-6">
@@ -382,18 +382,7 @@ In a thin, foldable design.</p>
     </div>
   </section>
 
-  <!-- ─── FOOTER ──────────────────────────────────────────── -->
-  <footer class="bg-black py-8">
-    <div class="max-w-7xl mx-auto px-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-lg text-gray-400">
-      <span class="font-display font-bold text-white">ICT<span class="text-indigo-500">Tech</span></span>
-      <span>© 2026 NovaDrop. All rights reserved.</span>
-      <div class="flex gap-5">
-        <a href="#" class="text-gray-300 hover:text-white transition-colors">About</a>
-        <a href="{{ route('contact') }}" class="text-gray-300 hover:text-white transition-colors">Contact</a>
-        <a href="{{ route('privacy') }}" class="text-gray-300 hover:text-white transition-colors">Privacy</a>
-      </div>
-    </div>
-  </footer>
+@include('partials.footer')
 @endsection
 
 @section('extra-scripts')

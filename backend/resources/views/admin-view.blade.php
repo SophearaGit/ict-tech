@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Admin Dashboard — ICTTech')
+@section('title', 'Admin Dashboard — ' . config('shop.store.name'))
 
 @section('body-class', 'flex bg-gray-50 dark:bg-neutral-800')
 
@@ -436,6 +436,17 @@
             <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide mb-1.5">Description</label>
             <textarea id="f-desc" rows="3" placeholder="Brief product description…" class="form-inp w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm resize-none transition-all"></textarea>
           </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide mb-1.5">Photo (optional)</label>
+            <div class="flex items-center gap-3">
+              <div id="f-photo-preview" class="shrink-0"></div>
+              <label for="f-photo-input" class="cursor-pointer px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl text-xs transition-colors">
+                <span id="f-photo-label">Choose photo</span>
+              </label>
+              <input id="f-photo-input" type="file" accept="image/png,image/jpeg,image/webp" onchange="previewNewProductPhoto(this)" class="sr-only"/>
+            </div>
+            <p class="text-[11px] text-gray-400 dark:text-gray-300 mt-1">PNG, JPG or WebP, under 800 KB, at least 100 × 100 pixels. Without one, the shop shows a neutral placeholder.</p>
+          </div>
           <div class="flex items-center gap-2">
             <input id="f-trending" type="checkbox" class="w-4 h-4 accent-indigo-500 cursor-pointer"/>
             <label for="f-trending" class="text-sm text-gray-700 dark:text-gray-300 cursor-pointer">Mark as Trending</label>
@@ -742,6 +753,18 @@
       <div>
         <label class="block text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wide mb-1">Description</label>
         <textarea id="m-desc" rows="2" class="form-inp w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm resize-none"></textarea>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wide mb-1">Photo</label>
+        <div class="flex items-center gap-3">
+          <div id="m-photo-preview" class="shrink-0"></div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="m-photo-choose" onclick="document.getElementById('m-photo-input').click()" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-neutral-600 dark:hover:bg-neutral-500 dark:text-white font-semibold rounded-lg text-xs transition-colors">Choose photo</button>
+            <button type="button" id="m-photo-remove" onclick="removeProductPhoto()" class="hidden px-3 py-1.5 bg-gray-100 hover:bg-red-50 hover:text-red-600 text-gray-700 dark:bg-neutral-600 dark:hover:bg-neutral-500 dark:text-white font-semibold rounded-lg text-xs transition-colors">Remove photo</button>
+          </div>
+          <input id="m-photo-input" type="file" accept="image/png,image/jpeg,image/webp" onchange="productPhotoPicked(this)" class="hidden"/>
+        </div>
+        <p class="text-[11px] text-gray-400 dark:text-gray-300 mt-1">PNG, JPG or WebP, under 800 KB, at least 100 × 100 pixels. It is saved as soon as you choose it.</p>
       </div>
       <div class="flex items-center gap-2">
         <input id="m-trending" type="checkbox" class="w-4 h-4 accent-indigo-500 cursor-pointer"/>

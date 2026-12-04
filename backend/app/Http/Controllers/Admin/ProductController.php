@@ -2,13 +2,19 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exceptions\ImageNotSaved;
 use App\Http\Controllers\Controller;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\ProductImageStorage;
 use Closure;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class ProductController extends Controller
 {
@@ -69,11 +75,89 @@ class ProductController extends Controller
         return response()->json($this->transform($product->load('brand'), $this->categoriesOf($product)));
     }
 
-    public function destroy(Product $product)
+    public function destroy(Product $product, ProductImageStorage $images)
     {
         $product->delete();
+        $images->delete($product->image); // after the row: a failed delete must never lose the picture
 
         return response()->json(['ok' => true]);
+    }
+
+    /**
+     * Give the product a picture, replacing the one it has. Order matters: save the new file, point the row at
+     * it, and only then delete the old file, so a failure at any step leaves at worst an orphan file, never a
+     * product whose picture is missing. The old description of the picture (`image_alt`) described the old
+     * picture, so it is cleared; the shop falls back to the product's name.
+     */
+    public function storeImage(Request $request, Product $product, ProductImageStorage $images): JsonResponse
+    {
+        $request->validate(['image' => $this->imageRules()], $this->imageMessages());
+
+        $old = $product->image;
+        $new = $this->saveImage($images, $request->file('image'));
+
+        try {
+            $product->update(['image' => $new, 'image_alt' => null]);
+        } catch (Throwable $e) {
+            $images->delete($new);
+            throw $e;
+        }
+
+        $images->delete($old);
+
+        return response()->json($this->transform($product->load('brand'), $this->categoriesOf($product)));
+    }
+
+    /** Take the picture off the product (the shop then shows its placeholder). */
+    public function destroyImage(Product $product, ProductImageStorage $images): JsonResponse
+    {
+        $old = $product->image;
+        $product->update(['image' => null, 'image_alt' => null]);
+        $images->delete($old);
+
+        return response()->json($this->transform($product->load('brand'), $this->categoriesOf($product)));
+    }
+
+    /**
+     * A picture must be a real PNG, JPG or WebP (the type comes from the file's content, not its name), at most
+     * 800 KB (the live nginx refuses request bodies over 1 MB by default) and between 100 and 4000 pixels each
+     * way. SVG is not allowed: it can carry scripts.
+     */
+    private function imageRules(): array
+    {
+        return ['required', 'bail', 'file', 'mimes:png,jpg,jpeg,webp', 'max:800', 'dimensions:min_width=100,min_height=100,max_width=4000,max_height=4000'];
+    }
+
+    private function imageMessages(): array
+    {
+        $refused = 'The picture must be a PNG, JPG or WebP image under 800 KB.';
+
+        return [
+            'image.required' => 'Choose a picture first.',
+            'image.file' => $refused,
+            'image.uploaded' => $refused, // Laravel's own message when PHP rejected the upload (for example over its size limit)
+            'image.mimes' => $refused,
+            'image.max' => $refused,
+            'image.dimensions' => 'The picture must be between 100 and 4000 pixels wide and tall.',
+        ];
+    }
+
+    /**
+     * Save an uploaded picture. When the server cannot write it (the usual first-day problem on a live server:
+     * public/uploads is missing and public/ is not writable by the web user), answer with a plain 422 on
+     * `image` that says what to fix, instead of a bare "Server Error".
+     */
+    private function saveImage(ProductImageStorage $images, UploadedFile $file): string
+    {
+        try {
+            return $images->store($file);
+        } catch (ImageNotSaved $e) {
+            report($e);
+
+            throw ValidationException::withMessages([
+                'image' => 'The picture could not be saved. The folder public/uploads/products is not writable on the server.',
+            ]);
+        }
     }
 
     /**

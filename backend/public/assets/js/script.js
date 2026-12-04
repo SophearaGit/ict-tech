@@ -248,10 +248,16 @@ function safeImageUrl(url) {
   return /^(https?:\/\/|\/(?!\/))/i.test(value) ? value : '';
 }
 
-// The icon of a category code, ready to put into HTML: the admin's choice for that category
-// (window.CATEGORY_ICONS, written by the layout), or 📦 for an unknown code. Used by the shop cards and the cart.
-function categoryIconFor(category) {
-  return escapeHtml((window.CATEGORY_ICONS || {})[category] || '📦');
+// A neutral stand-in for a product that has no picture, or whose picture did not load: a soft background, a
+// plain box outline and the brand's name (never an emoji). `hidden: true` draws it switched off, for placing
+// right after an <img> whose onerror turns it on; `compact: true` is the small version for the cart row (outline
+// only). The brand is text from the database, so it is escaped.
+function productPlaceholderHTML(product, { hidden = false, compact = false } = {}) {
+  const outline = `<svg class="${compact ? 'w-6 h-6' : 'w-10 h-10'}" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" d="M3 7l9-4 9 4v10l-9 4-9-4V7zm0 0l9 4m0 0l9-4m-9 4v10"/></svg>`;
+  const brand = !compact && product.brand
+    ? `<span class="px-3 text-center text-[11px] font-semibold uppercase tracking-widest">${escapeHtml(product.brand)}</span>`
+    : '';
+  return `<div class="product-placeholder absolute inset-0 ${hidden ? 'hidden' : 'flex'} flex-col items-center justify-center gap-2 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-neutral-700 dark:to-neutral-800 text-gray-400 dark:text-neutral-400" aria-hidden="true">${outline}${brand}</div>`;
 }
 
 function injectNav(activePage) {
@@ -872,20 +878,19 @@ function renderCheckoutStep(itemsEl, footerEl) {
 
 // One row of the cart drawer. Everything that came from the database (names, brand, image) is escaped.
 function cartItemHTML(item, index) {
-  // B8 — use item.image (URL) not item.emoji (undefined on tech products)
-  const categoryIcon = categoryIconFor(item.category);
   const image = safeImageUrl(item.image);
 
+  // No picture, or one that fails to load, shows the shared placeholder (see productPlaceholderHTML).
   const thumb = image
     ? `<img src="${escapeAttr(image)}" alt="${escapeAttr(item.imageAlt || item.name)}"
         class="w-full h-full object-cover object-center rounded-xl"
         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-      <span class="hidden w-full h-full items-center justify-center text-2xl">${categoryIcon}</span>`
-    : `<span class="text-2xl">${categoryIcon}</span>`;
+      ${productPlaceholderHTML(item, { hidden: true, compact: true })}`
+    : productPlaceholderHTML(item, { compact: true });
 
   return `
     <div class="flex items-center gap-4 py-4 border-b border-gray-50 dark:border-neutral-700 last:border-0">
-      <div class="w-16 h-16 rounded-xl bg-gray-50 dark:bg-neutral-700 border border-gray-100 dark:border-neutral-600 overflow-hidden flex-shrink-0 flex items-center justify-center">
+      <div class="relative w-16 h-16 rounded-xl bg-gray-50 dark:bg-neutral-700 border border-gray-100 dark:border-neutral-600 overflow-hidden flex-shrink-0 flex items-center justify-center">
         ${thumb}
       </div>
       <div class="flex-1 min-w-0">

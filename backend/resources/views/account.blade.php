@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'My Account — ICTTech')
+@section('title', 'My Account — ' . config('shop.store.name'))
 
 @section('body-class', 'bg-gray-50 dark:bg-neutral-900')
 

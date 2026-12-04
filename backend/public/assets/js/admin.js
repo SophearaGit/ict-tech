@@ -19,7 +19,7 @@ function apiFetch(url, options = {}) {
       throw expired;
     }
     // nginx answers a body over its limit with an HTML 413 page, never JSON; say what happened in plain words.
-    if (res.status === 413) throw new Error('That file is too big. Logos must be under 800 KB.');
+    if (res.status === 413) throw new Error('That file is too big. Pictures and logos must be under 800 KB.');
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || err.message || `Request failed (${res.status})`);
@@ -226,9 +226,9 @@ function renderProductsTable() {
     <tr class="trow border-b border-gray-50 dark:border-neutral-600 last:border-0">
       <td class="px-5 py-3.5">
         <div class="flex items-center gap-3">
-          <span class="text-base">${p.emoji || "📦"}</span>
+          ${productThumbHtml(p)}
           <div>
-            <p class="text-sm font-medium text-gray-900 dark:text-white">${p.name}</p>
+            <p class="text-sm font-medium text-gray-900 dark:text-white">${escapeHtml(p.name)}</p>
             ${p.trending ? `<span class="text-[10px] text-indigo-500 font-semibold">🔥 Trending</span>` : ''}
           </div>
         </div>
@@ -493,6 +493,103 @@ function deleteBrand(id) {
     .catch(e => toastError(e, 'Failed to delete brand.'));
 }
 
+/* ── Product photos (the edit window and the Add Product form) ── */
+const PRODUCT_PHOTO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+const PRODUCT_PHOTO_MAX_BYTES = 800 * 1024; // the live nginx refuses request bodies over 1 MB by default
+const PRODUCT_PHOTO_PROBLEM = 'The picture must be a PNG, JPG or WebP image under 800 KB.';
+let newProductPhotoUrl = null; // object URL of the preview in the Add Product form (revoked when replaced)
+
+// Quick feedback before uploading; the server stays the authority (it checks the real content and the size in pixels).
+function productPhotoProblem(file) {
+  return !PRODUCT_PHOTO_TYPES.includes(file.type) || file.size > PRODUCT_PHOTO_MAX_BYTES ? PRODUCT_PHOTO_PROBLEM : null;
+}
+
+// A small square of the product's photo, or the shared neutral placeholder (also when the photo fails to load).
+function productThumbHtml(p, sizeClass = 'w-10 h-10') {
+  const image = safeImageUrl(p.image);
+  const inner = image
+    ? `<img src="${escapeAttr(image)}" alt="" loading="lazy" class="w-full h-full object-cover"
+        onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">${productPlaceholderHTML(p, { hidden: true, compact: true })}`
+    : productPlaceholderHTML(p, { compact: true });
+  return `<span class="relative ${sizeClass} shrink-0 rounded-lg overflow-hidden border border-gray-200 dark:border-neutral-600 flex items-center justify-center">${inner}</span>`;
+}
+
+// Edit window: show the product's current photo, and "Remove photo" only when there is one.
+function renderEditPhoto(p) {
+  document.getElementById('m-photo-preview').innerHTML = productThumbHtml(p, 'w-16 h-16');
+  document.getElementById('m-photo-remove').classList.toggle('hidden', !p.image);
+  document.getElementById('m-photo-choose').textContent = p.image ? 'Change photo' : 'Choose photo';
+}
+
+function productPhotoPicked(input) {
+  const file = input.files[0];
+  input.value = ''; // so picking the same file again still fires onchange
+  if (!file || editingId === null) return;
+
+  const problem = productPhotoProblem(file);
+  if (problem) { toast(problem); return; }
+
+  const id = editingId;
+  uploadProductPhoto(id, file)
+    .then(updated => { if (editingId === id) renderEditPhoto(updated); toast('Photo updated.'); })
+    .catch(e => toastError(e, 'Failed to upload the photo.'));
+}
+
+// Upload one picture for a product and put the saved product (with its new address) into the list.
+function uploadProductPhoto(id, file) {
+  const form = new FormData();
+  form.append('image', file);
+
+  return apiFetch(`/admin/products/${id}/image`, { method: 'POST', body: form })
+    .then(updated => {
+      const p = products.find(x => x.id === updated.id);
+      if (p) Object.assign(p, updated);
+      renderProductsTable();
+      return updated;
+    });
+}
+
+function removeProductPhoto() {
+  const id = editingId;
+  if (id === null) return;
+
+  apiFetch(`/admin/products/${id}/image`, { method: 'DELETE' })
+    .then(updated => {
+      const p = products.find(x => x.id === updated.id);
+      if (p) Object.assign(p, updated);
+      renderProductsTable();
+      if (editingId === id) renderEditPhoto(updated);
+      toast('Photo removed.');
+    })
+    .catch(e => toastError(e, 'Failed to remove the photo.'));
+}
+
+// Add Product form: show the chosen picture, or refuse a bad file straight away. It is uploaded after the product is saved.
+function previewNewProductPhoto(input) {
+  const file = input.files[0];
+  if (!file) { clearNewProductPhoto(); return; }
+
+  const problem = productPhotoProblem(file);
+  if (problem) { toast(problem); clearNewProductPhoto(); return; }
+
+  if (newProductPhotoUrl) URL.revokeObjectURL(newProductPhotoUrl);
+  newProductPhotoUrl = URL.createObjectURL(file);
+  // Built here, not with productThumbHtml(): that one only accepts web and site addresses, and this is a blob: address.
+  document.getElementById('f-photo-preview').innerHTML =
+    `<span class="relative w-16 h-16 shrink-0 rounded-lg overflow-hidden border border-gray-200 dark:border-neutral-600 flex"><img src="${escapeAttr(newProductPhotoUrl)}" alt="" class="w-full h-full object-cover"></span>`;
+  document.getElementById('f-photo-label').textContent = file.name; // textContent: the file name is not ours
+}
+
+function clearNewProductPhoto() {
+  const input = document.getElementById('f-photo-input');
+  if (input) input.value = '';
+  if (newProductPhotoUrl) { URL.revokeObjectURL(newProductPhotoUrl); newProductPhotoUrl = null; }
+  const preview = document.getElementById('f-photo-preview');
+  if (preview) preview.innerHTML = productThumbHtml({}, 'w-16 h-16');
+  const label = document.getElementById('f-photo-label');
+  if (label) label.textContent = 'Choose photo';
+}
+
 /* ── Brand ON/OFF switch and logos ── */
 const BRAND_LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const BRAND_LOGO_MAX_BYTES = 800 * 1024; // the live nginx refuses request bodies over 1 MB by default
@@ -736,6 +833,7 @@ function openEdit(id) {
   document.getElementById('m-qty').value = p.qty;
   document.getElementById('m-desc').value = p.desc || '';
   document.getElementById('m-trending').checked = p.trending;
+  renderEditPhoto(p);
   renderBrandSelects(); // adds this product's own brand to the list if it is OFF
   renderCategorySelects(); // likewise for this product's own category (categories.js)
   setSelectValue('m-brand', p.brandId);
@@ -893,6 +991,7 @@ function resetAddForm() {
   document.getElementById('f-qty').value = '';
   document.getElementById('f-desc').value = '';
   document.getElementById('f-trending').checked = false;
+  clearNewProductPhoto();
   document.getElementById('form-title').textContent = 'Add New Product';
   document.getElementById('form-btn-text').textContent = 'Add Product';
   document.getElementById('form-error').classList.add('hidden');
@@ -938,6 +1037,7 @@ function submitProductForm() {
         errEl.classList.remove('hidden');
       });
   } else {
+    const photo = document.getElementById('f-photo-input').files[0] || null; // read now: resetAddForm() clears the field
     apiFetch('/admin/products', { method: 'POST', body: JSON.stringify(payload) })
       .then(created => {
         products.push(created);
@@ -945,6 +1045,11 @@ function submitProductForm() {
         refreshAll();
         resetAddForm();
         showView('products');
+        if (photo) {
+          uploadProductPhoto(created.id, photo)
+            .then(() => toast('Product added to catalog with its photo!'))
+            .catch(e => toast(`Product added, but its photo was not saved: ${escapeHtml((e && e.message) || 'upload failed')} Add it from Edit.`));
+        }
       })
       .catch(e => {
         errEl.textContent = e.message || 'Failed to add product. Please try again.';

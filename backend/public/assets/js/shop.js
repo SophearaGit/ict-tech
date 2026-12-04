@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-    shop.js  —  NovaDrop Tech Shop Logic
+    shop.js  —  ICTTech Shop Logic
     Depends on: products-data.js (loaded before this file)
 ═══════════════════════════════════════════════════════════════════ */
 
@@ -40,10 +40,9 @@ function productCardHTML(p, index) {
   const id = Number(p.id);
   const nameAttr = escapeAttr(p.name);
   const image = safeImageUrl(p.image);
-  const fallbackIcon = categoryIconFor(p.category);
 
-  // A product with no picture (one added in the admin without an image) shows its category icon, and a
-  // broken picture falls back to the same icon.
+  // A product with no picture (one added in the admin without an image) shows a neutral placeholder with its
+  // brand name, and a picture that fails to load is swapped for the same placeholder (see productPlaceholderHTML).
   const picture = image
     ? `<img
           src="${escapeAttr(image)}"
@@ -52,13 +51,8 @@ function productCardHTML(p, index) {
           class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
           onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
         />
-        <!-- Fallback if image fails -->
-        <div class="absolute inset-0 hidden items-center justify-center text-6xl bg-gray-50" aria-hidden="true">
-          ${fallbackIcon}
-        </div>`
-    : `<div class="absolute inset-0 flex items-center justify-center text-6xl bg-gray-50" aria-hidden="true">
-          ${fallbackIcon}
-        </div>`;
+        ${productPlaceholderHTML(p, { hidden: true })}`
+    : productPlaceholderHTML(p);
 
   return `
     <article
