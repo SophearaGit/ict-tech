@@ -80,15 +80,18 @@
       box-shadow: 0 0 0 3px rgba(99,102,241,0.18);
       border-color: #a5b4fc;
     }
+    /* The category and brand rows scroll sideways on a phone (a pill cut off by the screen edge shows there is
+       more). From 768 px they wrap onto more lines instead: a mouse cannot swipe a row whose scroll bar is hidden. */
     .pill-scroll {
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
     }
     .pill-scroll::-webkit-scrollbar { display: none; }
+    @media (min-width: 768px) {
+      .pill-scroll { overflow: visible; flex-wrap: wrap; }
+    }
     .product-card:hover { box-shadow: 0 8px 32px rgba(99,102,241,0.10), 0 2px 8px rgba(0,0,0,0.06); }
-    .cat-card { transition: all 0.2s ease; }
-    .cat-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(99,102,241,0.12); }
     .form-input:focus {
       outline: none;
       border-color: #6366f1;
@@ -101,6 +104,7 @@
     }
   </style>
   @yield('extra-styles')
+  @yield('head')
 </head>
 <body class="@yield('body-class', 'bg-gray-50 text-gray-900 dark:bg-neutral-900 dark:text-gray-100 antialiased transition-colors duration-200')">
   
@@ -120,7 +124,7 @@
             $activeCategory = request()->route('category');
             $navLinks = [
               ['label' => 'Home', 'href' => route('home'), 'active' => request()->routeIs('home')],
-              ['label' => 'Shop', 'href' => route('shop'), 'active' => request()->routeIs('shop', 'shop.category'), 'dropdown' => true],
+              ['label' => 'Shop', 'href' => route('shop'), 'active' => request()->routeIs('shop', 'shop.category', 'product'), 'dropdown' => true],
               ['label' => 'Contact', 'href' => route('contact'), 'active' => request()->routeIs('contact')],
               ['label' => 'Admin', 'href' => route('admin-login'), 'active' => request()->routeIs('admin-login') || request()->routeIs('admin-view')],
             ];

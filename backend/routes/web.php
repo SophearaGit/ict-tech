@@ -28,6 +28,8 @@ Route::get('/shop', [ShopController::class, 'index'])->name('shop');
 // One category per page (/shop/phones, ...). The code is looked up in the categories table by the
 // controller, which answers 404 for an unknown or switched-off code.
 Route::get('/shop/{category}', [ShopController::class, 'category'])->name('shop.category');
+// One page per product. whereNumber: MySQL reads "2abc" as 2, which would open product 2.
+Route::get('/product/{product}', [ShopController::class, 'show'])->whereNumber('product')->name('product');
 
 // Contact page
 Route::get('/contact', function () {

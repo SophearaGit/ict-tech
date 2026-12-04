@@ -9,9 +9,10 @@ return [
     // stay on UTC. Day boundaries in the dashboard chart and the sales report use this.
     'timezone' => 'Asia/Phnom_Penh',
 
-    // The shop's public name and contact email. Every page reads them from here (titles, footers, the contact
-    // and privacy pages), so they cannot disagree. The logo itself (ICT + coloured Tech) is a picture of the
-    // brand, not text taken from here. Set SHOP_NAME / SHOP_EMAIL in .env only to override these defaults.
+    // The shop's public name and contact email. Every page reads them from here (titles, footers, the Contact and
+    // Privacy pages), so they cannot differ between pages. The logo itself (ICT + coloured Tech) is a picture of the
+    // brand, not text taken from here. The email is the one the owner confirmed on 2026-12-04; set SHOP_NAME or
+    // SHOP_EMAIL in .env only to change them.
     'store' => [
         'name' => env('SHOP_NAME', 'ICTTech'),
         'email' => env('SHOP_EMAIL', 'ICTCenter@gmail.com'),

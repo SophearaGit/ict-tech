@@ -4,81 +4,82 @@
 
 @section('content')
 <div class="pt-20">
-  <!-- PAGE HEADER -->
-  <div class="mt-6">
-    <div class="max-w-7xl mx-auto px-5 pt-10 pb-4 sm:py-10">
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          @if ($category)
-            <h1 class="sr-only">{{ $category['label'] }}</h1>
-          @else
-            <h1 class="font-bold text-3xl sm:text-5xl text-gray-900 mb-1 dark:text-gray-100 mb-5">Shop Tech</h1>
-            <p class="text-gray-400 text-md dark:text-white mt-7">
-              {{-- The categories that are ON, under their current names (the admin can rename, add and hide them). --}}
-              @if ($categories->isNotEmpty())
-                {{ $categories->pluck('label')->implode(' · ') }} the best brands, curated.
-              @else
-                The best brands, curated.
-              @endif
-            </p>
-          @endif
-        </div>
-
-        <!-- Search bar -->
-        <div class="relative w-full sm:w-80" role="search">
-          <label for="search-input" class="sr-only">Search products by name, brand, or type</label>
-          <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
-              fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-          </svg>
-          <input
-            id="search-input"
-            type="search"
-            placeholder="Search brand, name, spec…"
-            autocomplete="off"
-            class="glass-input w-full pl-10 pr-10 py-3 bg-white/80 backdrop-blur-md border border-gray-200 rounded-2xl text-sm text-gray-800 placeholder-gray-400 transition-all"
-          />
-          <button
-            onclick="clearSearch()"
-            title="Clear search"
-            aria-label="Clear search"
-            class="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-300 hover:text-gray-600 transition-colors"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-            </svg>
-          </button>
-        </div>
+  <!-- PAGE HEADER: the title, the search and the filters. Kept short so the products start near the top of the screen. -->
+  <div class="max-w-7xl mx-auto px-5 pt-8 sm:pt-10 pb-2">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div>
+        @if ($category)
+          {{-- A category page says where you are, with a way back to the whole shop. --}}
+          <nav aria-label="Breadcrumb" class="mb-2 text-sm text-gray-400">
+            <ol class="flex items-center gap-2">
+              <li><a href="{{ route('shop') }}" class="hover:text-indigo-500 transition-colors">Shop</a></li>
+              <li aria-hidden="true">›</li>
+              <li aria-current="page" class="text-gray-700 dark:text-gray-200">{{ $category['label'] }}</li>
+            </ol>
+          </nav>
+          <h1 class="font-bold text-3xl sm:text-4xl text-gray-900 dark:text-gray-100">{{ $category['label'] }}</h1>
+        @else
+          <h1 class="font-bold text-3xl sm:text-4xl text-gray-900 dark:text-gray-100">Shop Tech</h1>
+          <p class="mt-1 text-gray-400 dark:text-gray-300">The best brands, curated.</p>
+        @endif
       </div>
 
-      <!-- CATEGORY FILTER TABS (full shop only — a category page is already scoped, brands only) -->
+      <!-- Search bar -->
+      <div class="relative w-full sm:w-80" role="search">
+        <label for="search-input" class="sr-only">Search products by name, brand, or type</label>
+        <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
+            fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+        <input
+          id="search-input"
+          type="search"
+          placeholder="Search brand, name, spec…"
+          autocomplete="off"
+          class="glass-input w-full pl-10 pr-10 py-3 bg-white/80 backdrop-blur-md border border-gray-200 rounded-2xl text-sm text-gray-800 placeholder-gray-400 transition-all"
+        />
+        <button
+          onclick="clearSearch()"
+          title="Clear search"
+          aria-label="Clear search"
+          class="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-300 hover:text-gray-600 transition-colors"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- FILTERS: each label sits beside its row from 768 px up, and above it on a phone. The rows scroll sideways on a
+         phone and wrap on a wider screen (see .pill-scroll in the layout). -->
+    <div class="mt-5 space-y-3">
+      <!-- CATEGORY TABS (full shop only — a category page is already scoped, brands only) -->
       @unless ($category)
-      <div class="mt-5">
-        <p class="text-[12px] font-semibold uppercase tracking-widest text-gray-400 mb-2 dark:text-white">Category</p>
+      <div class="md:flex md:items-center md:gap-4">
+        <p class="text-[12px] font-semibold uppercase tracking-widest text-gray-400 dark:text-white mb-2 md:mb-0 md:w-20 md:shrink-0">Category</p>
         <div id="category-tabs"
-          class="pill-scroll -mx-5 px-5 sm:mx-0 sm:px-0 flex gap-2 pb-1 relative"
+          class="pill-scroll -mx-5 px-5 sm:mx-0 sm:px-0 flex gap-2 pb-1 relative md:min-w-0 md:flex-1"
           role="group"
           aria-label="Filter by category"
         ></div>
       </div>
       @endunless
 
-      <!-- BRAND FILTER PILLS -->
-      <div class="{{ $category ? 'mt-5' : 'mt-3' }}">
-        <p class="text-[12px] font-semibold uppercase tracking-widest text-gray-400 mb-2 dark:text-white mb-5">Brand</p>
-
-        {{-- On a category page at large widths, the brand pills and the Trending/Reset controls share one row. --}}
-        <div class="flex flex-col gap-3 {{ $category ? 'lg:flex-row lg:items-center lg:gap-6' : '' }}">
+      <!-- BRAND PILLS, with the Trending and Reset controls -->
+      <div class="md:flex md:items-center md:gap-4">
+        <p class="text-[12px] font-semibold uppercase tracking-widest text-gray-400 dark:text-white mb-2 md:mb-0 md:w-20 md:shrink-0">Brand</p>
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-6 md:min-w-0 md:flex-1">
           <div
             id="brand-pills"
-            class="pill-scroll -mx-5 px-5 sm:mx-0 sm:px-0 flex gap-2 pb-1 relative {{ $category ? 'lg:min-w-0' : '' }}"
+            class="pill-scroll -mx-5 px-5 sm:mx-0 sm:px-0 flex gap-2 pb-1 relative lg:min-w-0"
             role="group"
             aria-label="Filter by brand"
           ></div>
 
           <!-- TRENDING TOGGLE -->
-          <div class="flex items-center gap-2 flex-shrink-0 {{ $category ? 'lg:pb-1' : '' }}">
+          <div class="flex items-center gap-2 flex-shrink-0">
             <button
               data-filter="trending"
               onclick="setFilter('trending')"
@@ -100,35 +101,18 @@
     </div>
   </div>
 
-  <!-- CATEGORY SHOWCASE CARDS (full shop only — a category page is already scoped) -->
-  @unless ($category)
-  <section aria-label="Browse by category" class="max-w-7xl mx-auto px-5 pt-4 sm:pt-8 pb-2">
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-      @foreach ($categories as $cat)
-        <button onclick="setCategory('{{ $cat['slug'] }}')" aria-label="Shop {{ $cat['label'] }}" class="cat-card glass-panel bg-white/70 backdrop-blur-md rounded-2xl border border-gray-100 shadow-sm p-4 text-left hover:border-indigo-200 dark:bg-neutral-800 dark:border-none">
-          <span class="text-3xl mb-2 block" aria-hidden="true">{{ $cat['icon'] }}</span>
-          <p class="font-bold text-sm text-gray-900 dark:text-white">{{ $cat['label'] }}</p>
-          @if ($cat['desc'] !== '')
-            <p class="text-sm text-gray-400 mt-0.5 dark:text-gray-700 dark:text-white">{{ $cat['desc'] }}</p>
-          @endif
-        </button>
-      @endforeach
-    </div>
-  </section>
-  @endunless
-
   <!-- PRODUCT GRID -->
-  <main id="main-content" class="max-w-7xl mx-auto px-5 py-6 pb-20" aria-label="Product listing">
+  <main id="main-content" class="max-w-7xl mx-auto px-5 pt-3 pb-20" aria-label="Product listing">
     <!-- Results bar -->
-    <div class="flex flex-wrap items-center justify-between mb-5 gap-3">
-      <p id="product-count" class="text-md text-gray-400 font-medium" role="status" aria-live="polite" aria-atomic="true"></p>
-      <div class="flex flex-wrap items-center gap-3">
-          <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center justify-between mb-4 gap-3">
+      <p id="product-count" class="text-md text-gray-400 font-medium w-full sm:w-auto" role="status" aria-live="polite" aria-atomic="true"></p>
+      <div class="flex items-center gap-3 w-full sm:w-auto">
+          <div class="flex items-center gap-2 min-w-0 flex-1 sm:flex-none">
             <label for="sort-select" class="text-sm text-gray-400 whitespace-nowrap">Sort:</label>
             <select
               id="sort-select"
               onchange="sortProducts(this.value)"
-              class="text-sm bg-white/80 border border-gray-200 rounded-xl px-3 py-1.5 text-gray-700 outline-none cursor-pointer focus:ring-2 focus:ring-indigo-300"
+              class="min-w-0 flex-1 sm:flex-none text-sm bg-white/80 border border-gray-200 rounded-xl px-3 py-1.5 text-gray-700 outline-none cursor-pointer focus:ring-2 focus:ring-indigo-300"
             >
               <option value="default">Featured</option>
               <option value="price-asc">Price: Low to High</option>
@@ -136,12 +120,12 @@
               <option value="name">Name A–Z</option>
             </select>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 min-w-0 flex-1 sm:flex-none">
             <label for="price-select" class="text-sm text-gray-400 whitespace-nowrap">Price:</label>
             <select
               id="price-select"
               onchange="setPriceRange(this.value)"
-              class="text-sm bg-white/80 border border-gray-200 rounded-xl px-3 py-1.5 text-gray-700 outline-none cursor-pointer focus:ring-2 focus:ring-indigo-300"
+              class="min-w-0 flex-1 sm:flex-none text-sm bg-white/80 border border-gray-200 rounded-xl px-3 py-1.5 text-gray-700 outline-none cursor-pointer focus:ring-2 focus:ring-indigo-300"
             >
               <option value="all">All Prices</option>
               <option value="under500">Under $500</option>

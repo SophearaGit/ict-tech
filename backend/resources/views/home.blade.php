@@ -31,6 +31,9 @@
 @endsection
 
 @section('content')
+  {{-- Where each product tile leads: the product's page when the shop sells it, else its category (see PromoLinks). --}}
+  @inject('promo', 'App\Support\PromoLinks')
+
   <!-- ─── PROMO BANNER (first-visit popup) ──────────────────────── -->
   <div id="promo-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
     <!-- Backdrop darkness: change the number after "/" (0-100 = 0%-100% opacity) -->
@@ -50,7 +53,7 @@
       <h3 class="font-display font-bold text-xl text-gray-900 dark:text-white mb-1">Galaxy A54 5G — 15% off</h3>
       <p class="text-gray-500 dark:text-gray-400 text-sm mb-6">This week only, while stocks last.</p>
       <div class="flex items-center gap-3">
-        <a href="{{ route('shop') }}"
+        <a href="{{ $promo->to('Galaxy A54 5G', 'phones') }}"
           class="flex-1 text-center bg-gray-900 hover:bg-indigo-600 text-white font-semibold px-5 py-3 rounded-2xl text-sm transition-colors">
           Shop the deal
         </a>
@@ -275,8 +278,8 @@
         </div>
         <p class="text-gray-300 mt-8 text-lg">The most accurate heart rate sensing in a wearable.</p>
         <div class="flex items-center gap-5 mt-5">
-          <a href="{{ route('shop') }}" class="bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold px-5 py-2 rounded-full transition-colors">Learn more</a>
-          <a href="{{ route('shop') }}" class="border border-white/60 hover:bg-white/10 text-white text-sm font-semibold px-5 py-2 rounded-full transition-colors">Buy</a>
+          <a href="{{ $promo->to('ICT Watch') }}" class="bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold px-5 py-2 rounded-full transition-colors">Learn more</a>
+          <a href="{{ $promo->to('ICT Watch', null, true) }}" class="border border-white/60 hover:bg-white/10 text-white text-sm font-semibold px-5 py-2 rounded-full transition-colors">Buy</a>
         </div>
       </div>
     </div>
@@ -291,8 +294,8 @@
           <p class="text-gray-500 mt-2">The largest iPhone display ever.
 In a thin, foldable design.</p>
           <div class="flex items-center gap-5 mt-5">
-            <a href="{{ route('shop') }}" class="bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold px-5 py-2 rounded-full transition-colors">Learn more</a>
-            <a href="{{ route('shop') }}" class="border border-white/60 hover:bg-white/10 text-white text-sm font-semibold px-5 py-2 rounded-full transition-colors">Buy</a>
+            <a href="{{ $promo->to('iPhone Duo', 'phones') }}" class="bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold px-5 py-2 rounded-full transition-colors">Learn more</a>
+            <a href="{{ $promo->to('iPhone Duo', 'phones', true) }}" class="border border-white/60 hover:bg-white/10 text-white text-sm font-semibold px-5 py-2 rounded-full transition-colors">Buy</a>
           </div>
           <img src="{{ asset('assets/img/iphone-duo.png') }}" alt="iPhone Duo"
             class="mt-6 max-h-56 object-contain drop-shadow-2xl">
@@ -303,8 +306,8 @@ In a thin, foldable design.</p>
           <h3 class="text-2xl font-bold text-white">Samsung Galaxy S26</h3>
           <p class="text-gray-300 mt-2">AI that keeps up with you.</p>
           <div class="flex items-center gap-5 mt-5">
-            <a href="{{ route('shop') }}" class="bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold px-5 py-2 rounded-full transition-colors">Learn more</a>
-            <a href="{{ route('shop') }}" class="border border-white/60 hover:bg-white/10 text-white text-sm font-semibold px-5 py-2 rounded-full transition-colors">Buy</a>
+            <a href="{{ $promo->to('Galaxy S26', 'phones') }}" class="bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold px-5 py-2 rounded-full transition-colors">Learn more</a>
+            <a href="{{ $promo->to('Galaxy S26', 'phones', true) }}" class="border border-white/60 hover:bg-white/10 text-white text-sm font-semibold px-5 py-2 rounded-full transition-colors">Buy</a>
           </div>
           <img src="{{ asset('assets/img/samsung-s26.png') }}" alt="Samsung Galaxy S26"
             class="mt-6 max-h-56 object-contain drop-shadow-2xl">
@@ -322,8 +325,8 @@ In a thin, foldable design.</p>
           <h3 class="text-2xl font-bold text-gray-900 dark:text-white">MacBook Pro 14"</h3>
           <p class="text-gray-500 dark:text-gray-400 mt-2">M5 Pro or M5 Max. A new level of Pro.</p>
           <div class="flex items-center gap-5 mt-5">
-            <a href="{{ route('shop') }}" class="bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold px-5 py-2 rounded-full transition-colors">Learn more</a>
-            <a href="{{ route('shop') }}" class="border border-gray-300 dark:border-white/30 hover:bg-gray-200 dark:hover:bg-white/10 text-gray-900 dark:text-white text-sm font-semibold px-5 py-2 rounded-full transition-colors">Buy</a>
+            <a href="{{ $promo->to('MacBook Pro 14', 'laptops') }}" class="bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold px-5 py-2 rounded-full transition-colors">Learn more</a>
+            <a href="{{ $promo->to('MacBook Pro 14', 'laptops', true) }}" class="border border-gray-300 dark:border-white/30 hover:bg-gray-200 dark:hover:bg-white/10 text-gray-900 dark:text-white text-sm font-semibold px-5 py-2 rounded-full transition-colors">Buy</a>
           </div>
           <img src="{{ asset('assets/img/ict-macbook-pro.png') }}" alt="MacBook Pro 14-inch"
             class="mt-6 max-h-56 object-contain drop-shadow-2xl">
@@ -334,8 +337,8 @@ In a thin, foldable design.</p>
           <h3 class="text-2xl font-bold text-gray-900 dark:text-white">MacBook Neo</h3>
           <p class="text-gray-500 dark:text-gray-400 mt-2">Strikingly thin. Strikingly colorful.</p>
           <div class="flex items-center gap-5 mt-5">
-            <a href="{{ route('shop') }}" class="bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold px-5 py-2 rounded-full transition-colors">Learn more</a>
-            <a href="{{ route('shop') }}" class="border border-gray-300 dark:border-white/30 hover:bg-gray-200 dark:hover:bg-white/10 text-gray-900 dark:text-white text-sm font-semibold px-5 py-2 rounded-full transition-colors">Buy</a>
+            <a href="{{ $promo->to('MacBook Neo', 'laptops') }}" class="bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold px-5 py-2 rounded-full transition-colors">Learn more</a>
+            <a href="{{ $promo->to('MacBook Neo', 'laptops', true) }}" class="border border-gray-300 dark:border-white/30 hover:bg-gray-200 dark:hover:bg-white/10 text-gray-900 dark:text-white text-sm font-semibold px-5 py-2 rounded-full transition-colors">Buy</a>
           </div>
           <img src="{{ asset('assets/img/ict-macbook-neo.png') }}" alt="MacBook Neo"
             class="mt-6 max-h-56 object-contain drop-shadow-2xl">
@@ -363,7 +366,7 @@ In a thin, foldable design.</p>
         <div class="bg-neutral-100 dark:bg-neutral-800 rounded-2xl flex flex-col items-center justify-center text-center pt-7 pb-6 px-6 min-h-[420px] transition-colors">
           <h3 class="text-2xl font-bold text-gray-900 dark:text-white">iPhone Duo</h3>
           <p class="text-gray-500 dark:text-gray-400 mt-2 max-w-xs">Introducing the new iPhone Duo.</p>
-          <a href="{{ route('shop') }}" class="mt-5 bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold px-5 py-2 rounded-full transition-colors">Shop now</a>
+          <a href="{{ $promo->to('iPhone Duo', 'phones') }}" class="mt-5 bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold px-5 py-2 rounded-full transition-colors">Shop now</a>
           <img src="{{ asset('assets/img/iphone-duo.png') }}" alt="iPhone Duo" class="mt-6 max-h-52 object-contain drop-shadow-xl dark:drop-shadow-none">
         </div>
 

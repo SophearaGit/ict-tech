@@ -9,7 +9,7 @@ use Tests\Concerns\MakesShopData;
 use Tests\TestCase;
 
 /**
- * What a customer sees of the categories: the menu, the cards and tabs, the /shop/{code} pages, and
+ * What a customer sees of the categories: the menu, the tabs, the /shop/{code} pages, and
  * the one rule that a category switched OFF disappears everywhere (like a switched-off brand).
  */
 class ShopCategoriesTest extends TestCase
@@ -33,7 +33,7 @@ class ShopCategoriesTest extends TestCase
         return collect($response->viewData('brands'))->pluck('label')->all();
     }
 
-    public function test_the_menu_cards_and_tabs_come_from_the_database(): void
+    public function test_the_menu_and_tabs_come_from_the_database(): void
     {
         Category::create(['slug' => 'gaming-mice', 'name' => 'Gaming Mice', 'icon' => '🖱️']);
         $this->makeProduct(['name' => 'Mouse X', 'category' => 'gaming-mice']);
@@ -44,24 +44,25 @@ class ShopCategoriesTest extends TestCase
 
         $shop = $this->get(route('shop'))->assertOk();
         $this->assertSame([...self::OLD_FOUR, 'gaming-mice'], $shop->viewData('categories')->pluck('slug')->all());
-        $shop->assertSee("setCategory('gaming-mice')", false);
         $shop->assertSee("slug: 'gaming-mice'", false); // the tabs script (CATEGORIES)
         foreach (self::OLD_FOUR as $slug) {
-            $shop->assertSee("setCategory('{$slug}')", false);
+            $shop->assertSee("slug: '{$slug}'", false);
+            $shop->assertSee('href="'.route('shop.category', $slug).'"', false); // the Shop menu
         }
         $this->assertSame('Acme', $shop->viewData('categories')->firstWhere('slug', 'gaming-mice')['desc']);
     }
 
-    public function test_the_shop_heading_lists_the_categories_that_are_on_under_their_current_names(): void
+    public function test_the_tabs_list_the_categories_that_are_on_under_their_current_names(): void
     {
         Category::where('slug', 'phones')->update(['name' => 'Mobiles']);
         $this->setActive('laptops', false);
         Category::create(['slug' => 'gaming-mice', 'name' => 'Gaming Mice', 'icon' => '🖱️']);
 
         $this->get(route('shop'))->assertOk()
-            ->assertSee('Mobiles · Earphones · Power Banks · Gaming Mice the best brands, curated.')
-            ->assertDontSee('Phones · Earphones')
-            ->assertDontSee('· Laptops');
+            ->assertSee("label: 'Mobiles'", false)
+            ->assertSee("label: 'Gaming Mice'", false)
+            ->assertDontSee("label: 'Phones'", false)
+            ->assertDontSee("label: 'Laptops'", false);
     }
 
     public function test_the_shop_heading_still_reads_well_when_no_category_is_on(): void
@@ -96,7 +97,7 @@ class ShopCategoriesTest extends TestCase
         $this->get('/')->assertDontSee(route('shop.category', 'laptops'), false);
         $shop = $this->get(route('shop'))->assertOk();
         $this->assertSame(['phones', 'earphones', 'powerbanks'], $shop->viewData('categories')->pluck('slug')->all());
-        $shop->assertDontSee("setCategory('laptops')", false);
+        $shop->assertDontSee("slug: 'laptops'", false);
         $this->assertSame(['iPhone'], $this->productNames($shop));
         $favorites = $this->actingAs($customer)->getJson(route('favorites'))->assertOk()->json();
         $this->assertSame(['iPhone'], array_column($favorites, 'name'));
@@ -106,7 +107,7 @@ class ShopCategoriesTest extends TestCase
         $this->setActive('laptops', true);
 
         $this->get('/')->assertSee(route('shop.category', 'laptops'), false);
-        $shop = $this->get(route('shop'))->assertOk()->assertSee("setCategory('laptops')", false);
+        $shop = $this->get(route('shop'))->assertOk()->assertSee("slug: 'laptops'", false);
         $this->assertEqualsCanonicalizing(['iPhone', 'Dell XPS'], $this->productNames($shop));
         $favorites = $this->actingAs($customer)->getJson(route('favorites'))->assertOk()->json();
         $this->assertEqualsCanonicalizing(['iPhone', 'Dell XPS'], array_column($favorites, 'name'));

@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Brand;
 use App\Models\Product;
+use App\Support\ProductPageMeta;
 use App\Support\ShopCategories;
+use App\Support\StorefrontProduct;
 use Illuminate\Support\Facades\Auth;
 
 class ShopController extends Controller
@@ -22,7 +24,7 @@ class ShopController extends Controller
     {
         // visible(): products of a switched-off brand or category are not shown, and neither is a brand
         // button whose products are all hidden.
-        $products = Product::visible()->with('brand')->orderBy('id')->get()->map(fn (Product $p) => $this->transform($p));
+        $products = Product::visible()->with('brand')->orderBy('id')->get()->map(fn (Product $p) => StorefrontProduct::from($p));
         $brands = Brand::active()->whereHas('products', fn ($query) => $query->visible())->get();
 
         return view('shop', [
@@ -48,11 +50,41 @@ class ShopController extends Controller
             ->get();
 
         return view('shop', [
-            'products' => $products->map(fn (Product $p) => $this->transform($p))->values(),
+            'products' => $products->map(fn (Product $p) => StorefrontProduct::from($p))->values(),
             'favoriteIds' => $this->favoriteIds(),
             'category' => $row,
             'categories' => $this->categories->active(),
             'brands' => $this->brandPills($brands),
+        ]);
+    }
+
+    /**
+     * One product's own page. Only a product a customer may buy has one (the same rule as the shop list), so a
+     * product of a switched-off brand or category is a plain 404, like an unknown number.
+     */
+    public function show(string $product)
+    {
+        $item = Product::visible()->with('brand')->findOrFail($product);
+        $category = $this->categories->find($item->category); // null for an old category code that is not in the table
+
+        $related = Product::visible()->with('brand')
+            ->where('category', $item->category)
+            ->whereKeyNot($item->id)
+            ->orderBy('id')
+            ->limit(4)
+            ->get();
+
+        return view('product', [
+            'product' => $item,
+            'cartProduct' => StorefrontProduct::from($item),
+            'image' => StorefrontProduct::imageUrl($item->image),
+            'stock' => StorefrontProduct::stock($item->qty),
+            'category' => $category,
+            'related' => $related,
+            'favorited' => collect($this->favoriteIds())->contains($item->id),
+            'metaDescription' => ProductPageMeta::description($item),
+            'metaImage' => ProductPageMeta::imageUrl($item),
+            'structuredData' => ProductPageMeta::json(ProductPageMeta::structuredData($item, $category['label'] ?? null)),
         ]);
     }
 
@@ -74,23 +106,5 @@ class ShopController extends Controller
     private function favoriteIds()
     {
         return Auth::check() ? Auth::user()->favoriteProducts()->pluck('products.id') : [];
-    }
-
-    private function transform(Product $p): array
-    {
-        return [
-            'id' => $p->id,
-            'name' => $p->name,
-            'brand' => $p->brand->name,
-            'type' => $p->type,
-            'category' => $p->category,
-            'price' => (float) $p->price,
-            'desc' => $p->description,
-            'specs' => $p->specs,
-            'image' => $p->image,
-            'imageAlt' => $p->image_alt,
-            'trending' => (bool) $p->trending,
-            'badge' => $p->badge,
-        ];
     }
 }

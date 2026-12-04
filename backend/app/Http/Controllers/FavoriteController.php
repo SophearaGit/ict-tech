@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Support\StorefrontProduct;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -24,7 +25,7 @@ class FavoriteController extends Controller
             ->with('brand')
             ->orderByDesc('favorites.created_at')
             ->get()
-            ->map(fn (Product $p) => $this->transform($p));
+            ->map(fn (Product $p) => StorefrontProduct::from($p));
 
         if ($request->wantsJson()) {
             return response()->json($products);
@@ -64,23 +65,5 @@ class FavoriteController extends Controller
         $favorites->attach($productId);
 
         return response()->json(['ok' => true, 'favorited' => true]);
-    }
-
-    private function transform(Product $p): array
-    {
-        return [
-            'id' => $p->id,
-            'name' => $p->name,
-            'brand' => $p->brand->name,
-            'type' => $p->type,
-            'category' => $p->category,
-            'price' => (float) $p->price,
-            'desc' => $p->description,
-            'specs' => $p->specs,
-            'image' => $p->image,
-            'imageAlt' => $p->image_alt,
-            'trending' => (bool) $p->trending,
-            'badge' => $p->badge,
-        ];
     }
 }

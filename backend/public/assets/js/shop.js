@@ -40,6 +40,8 @@ function productCardHTML(p, index) {
   const id = Number(p.id);
   const nameAttr = escapeAttr(p.name);
   const image = safeImageUrl(p.image);
+  // The product's own page (the server writes its address into every product). A card without one is not a link.
+  const pageUrl = safeImageUrl(p.url);
 
   // A product with no picture (one added in the admin without an image) shows a neutral placeholder with its
   // brand name, and a picture that fails to load is swapped for the same placeholder (see productPlaceholderHTML).
@@ -65,6 +67,7 @@ function productCardHTML(p, index) {
         ${trendingBadge}
         ${labelBadge}
         ${picture}
+        ${pageUrl ? `<a href="${escapeAttr(pageUrl)}" class="absolute inset-0 z-[5]" tabindex="-1" aria-hidden="true"></a>` : ""}
       </div>
 
       <!-- ── Info ── -->
@@ -76,7 +79,7 @@ function productCardHTML(p, index) {
 
         <!-- Name -->
         <h3 class=" dark:text-white font-bold text-gray-900 text-md leading-snug mb-1.5 ">
-          ${escapeHtml(p.name)}
+          ${pageUrl ? `<a href="${escapeAttr(pageUrl)}" class="hover:text-indigo-500 focus:outline-none focus-visible:underline transition-colors">${escapeHtml(p.name)}</a>` : escapeHtml(p.name)}
         </h3>
 
         <!-- Description -->
@@ -131,12 +134,7 @@ async function handleFavoriteToggle(btn, productId) {
   if (!result || !result.ok) return;
 
   const isFav = result.favorited;
-  btn.setAttribute('aria-pressed', isFav ? 'true' : 'false');
-  btn.classList.toggle('text-red-500', isFav);
-  btn.classList.toggle('text-gray-400', !isFav);
-  btn.classList.toggle('hover:text-red-400', !isFav);
-  const svg = btn.querySelector('svg');
-  if (svg) svg.setAttribute('fill', isFav ? 'currentColor' : 'none');
+  setHeartState(btn, isFav);
 
   if (!isFav && window.location.pathname === '/favorites') {
     const card = btn.closest('article');
@@ -216,15 +214,13 @@ function applyFilters(searchQuery = "") {
     });
   }
 
-  // 5. Free-text search across name, brand, type, category, desc, specs
+  // 5. Free-text search across name, brand, type, category, desc, specs. A product added in the admin has no
+  // type, description or specs (they come as null), so a missing value is read as an empty one.
   if (q) {
+    const has = value => String(value ?? "").toLowerCase().includes(q);
     base = base.filter(p =>
-      p.name.toLowerCase().includes(q)        ||
-      p.brand.toLowerCase().includes(q)       ||
-      p.type.toLowerCase().includes(q)        ||
-      p.category.toLowerCase().includes(q)    ||
-      p.desc.toLowerCase().includes(q)        ||
-      p.specs.some(s => s.toLowerCase().includes(q))
+      has(p.name) || has(p.brand) || has(p.type) || has(p.category) || has(p.desc) ||
+      (p.specs || []).some(spec => has(spec))
     );
   }
 
@@ -387,6 +383,9 @@ function clearAll() {
 
   const sortEl = document.getElementById("sort-select");
   if (sortEl) sortEl.value = "default";
+
+  const priceEl = document.getElementById("price-select");
+  if (priceEl) priceEl.value = "all";
 
   applyFilters("");
 }

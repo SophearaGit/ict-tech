@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\MakesShopData;
 use Tests\TestCase;
@@ -85,6 +86,6 @@ class ShopPhoneLayoutTest extends TestCase
 
     private function makeCategoryIfMissing(string $slug): void
     {
-        \App\Models\Category::firstOrCreate(['slug' => $slug], ['name' => ucfirst($slug)]);
+        Category::firstOrCreate(['slug' => $slug], ['name' => ucfirst($slug)]);
     }
 }

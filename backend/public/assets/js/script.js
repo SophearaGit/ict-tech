@@ -139,6 +139,17 @@ const Favorites = (() => {
   return { isFavorited, toggle };
 })();
 
+// A heart button's look: filled red when the product is saved, an empty grey outline when it is not. Used by the
+// shop's product cards and by the product page.
+function setHeartState(btn, isFavorited) {
+  btn.setAttribute('aria-pressed', isFavorited ? 'true' : 'false');
+  btn.classList.toggle('text-red-500', isFavorited);
+  btn.classList.toggle('text-gray-400', !isFavorited);
+  btn.classList.toggle('hover:text-red-400', !isFavorited);
+  const svg = btn.querySelector('svg');
+  if (svg) svg.setAttribute('fill', isFavorited ? 'currentColor' : 'none');
+}
+
 
 /* ══════════════════════════════════════════════════════════════════
     CART  (localStorage, prices normalised to numbers)

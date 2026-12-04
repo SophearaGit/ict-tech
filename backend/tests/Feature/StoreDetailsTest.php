@@ -7,10 +7,10 @@ use Tests\Concerns\MakesShopData;
 use Tests\TestCase;
 
 /**
- * A shopper should see the same store name, the same copyright year and the same contact email on every page.
- * They used to disagree (NovaDrop on some pages and ICTTech on others, 2025 and 2026, three different emails),
- * which makes a small shop look untrustworthy. The details now live in config('shop.store') and the pages read
- * them from there.
+ * A shopper should see the same store name, the same copyright year and the same contact email on every page. They
+ * used to disagree (NovaDrop on some pages and ICTTech on others, 2025 and 2026, and three different addresses: the
+ * Contact page showed one and linked to another, the Privacy page listed a third). The name and the email now live in
+ * config('shop.store') and the pages read them from there. The owner confirmed ICTCenter@gmail.com on 2026-12-04.
  */
 class StoreDetailsTest extends TestCase
 {
@@ -34,7 +34,7 @@ class StoreDetailsTest extends TestCase
         return html_entity_decode(trim($m[1] ?? ''));
     }
 
-    public function test_the_store_details_have_one_home_with_the_expected_defaults(): void
+    public function test_the_store_name_and_email_have_one_home_with_the_confirmed_defaults(): void
     {
         $this->assertSame('ICTTech', config('shop.store.name'));
         $this->assertSame('ICTCenter@gmail.com', config('shop.store.email'));
@@ -110,6 +110,7 @@ class StoreDetailsTest extends TestCase
 
         $this->assertStringContainsString('href="mailto:ICTCenter@gmail.com"', $html);
         $this->assertMatchesRegularExpression('~>\s*ICTCenter@gmail\.com\s*</a>~', $html);
+        $this->assertStringNotContainsString('hello@novadrop.com', $html, 'the old link target is gone');
     }
 
     public function test_the_privacy_page_gives_the_same_email_as_the_contact_page(): void
@@ -122,7 +123,21 @@ class StoreDetailsTest extends TestCase
             $this->assertStringContainsString('href="mailto:help@shop.example"', $html, $url);
             $this->assertStringContainsString('>help@shop.example</a>', $html, $url);
         }
-        $this->assertStringNotContainsString('vechakasysothonyeong', $this->bodyOf('/privacy'));
+        $this->assertStringNotContainsString('vechakasysothonyeong', $this->bodyOf('/privacy'), 'the old Privacy address is gone');
+    }
+
+    public function test_the_contact_address_is_the_only_email_address_a_page_shows_as_the_shops(): void
+    {
+        foreach (['/', '/shop', '/contact', '/privacy', '/account', '/admin/login'] as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+            $shown = preg_replace('~<(script|style)\b.*?</\1>~is', '', $html);
+            preg_match_all('~[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}~', $shown, $found);
+
+            // form placeholders (you@example.com, you@email.com) are examples of what to type, not the shop's address
+            $addresses = array_filter($found[0], fn (string $a) => ! preg_match('~@(example|email)\.com$~i', $a));
+
+            $this->assertSame([], array_values(array_diff(array_unique($addresses), ['ICTCenter@gmail.com'])), "{$url} shows another address");
+        }
     }
 
     public function test_the_privacy_page_no_longer_claims_a_qr_code_service_is_used(): void
