@@ -98,9 +98,6 @@
         <a href="{{ route('shop') }}" class="bg-white hover:bg-indigo-50 text-gray-900 font-semibold px-8 py-4 rounded-2xl text-sm transition-all duration-200 shadow-lg hover:-translate-y-0.5 active:translate-y-0">
           Shop Now
         </a>
-        <a href="#" class="border border-white/50 text-white font-semibold px-8 py-4 rounded-2xl text-sm transition-all duration-200 hover:bg-white/10 hover:-translate-y-0.5">
-          Our Story
-        </a>
       </div>
     </div>
   </section>
@@ -152,7 +149,7 @@
   <section class=" bg-gray-50 dark:bg-neutral-900 py-16 px-4 transition-colors ">
     <div class="w-screen relative left-1/2 -translate-x-1/2 px-4 sm:px-6 text-center">
         <h2 class="text-4xl font-bold bg-clip-text text-gray-700 dark:text-white mb-10">
-          Why {{ config('shop.store.name') }} is the best place to buy product ?
+          Why {{ config('shop.store.name') }} is the best place to buy products?
         </h2>
         <p class="text-gray-400 max-w-lg mx-auto text-lg mt-10">We offered an exclusive gadgets, delivered with trust.</p>
         <div id="support-carousel" class="flex gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory mt-16 mb-10 pb-4 -mx-4 pl-8 pr-4 sm:-mx-6 sm:pl-16 sm:pr-6">
@@ -380,7 +377,7 @@ In a thin, foldable design.</p>
       <h2 class="font-bold text-2xl sm:text-4xl text-neutral-600 dark:text-white mb-5">The best way to buy the products you love.</h2>
       <p class="text-gray-600 text-lg mb-8">Trusted tech, globally.</p>
       <a href="{{ route('shop') }}" class="inline-block bg-indigo-500 hover:bg-indigo-400 text-white font-semibold px-10 py-4 rounded-2xl text-base transition-colors shadow-lg hover:shadow-indigo-500/30">
-        See our gadgets ? →
+        See our gadgets →
       </a>
     </div>
   </section>

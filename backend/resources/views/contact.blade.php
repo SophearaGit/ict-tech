@@ -9,7 +9,7 @@
     <div class="max-w-2xl mx-auto px-5">
       <span class="inline-block text-md font-sbold uppercase tracking-widest text-indigo-500 mb-3 dark:text-slate-600">Get in Touch</span>
       <h1 class="font-extrabold text-3xl sm:text-5xl text-gray-900 mb-5 tracking-tight dark:text-white">We'd love to hear<br />from you.</h1>
-      <p class="text-gray-400 text-base">Questions about a spec of tech, an order, We reply within 24 hours.</p>
+      <p class="text-gray-400 text-base">Questions about a product, an order or a spec? We reply within 24 hours.</p>
     </div>
   </section>
 
@@ -41,12 +41,10 @@
           <div class="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center text-lg flex-shrink-0">📱</div>
           <div>
             <p class="font-semibold text-md text-gray-800 dark:text-white mb-2">Telegram</p>
-            <a href="#" class="text-indigo-500 text-sm hover:underline mt-0.5 block">
-              <ul>
-                <li>092 702 175</li>
-                <li>096 287 5270</li>
-              </ul>
-            </a>
+            <ul class="text-gray-400 text-sm mt-0.5">
+              <li>092 702 175</li>
+              <li>096 287 5270</li>
+            </ul>
           </div>
         </div>
         <div class="flex items-start gap-4">

@@ -14,6 +14,12 @@
       </a>
     </div>
 
+    {{-- A guest sent here from Favorites (the heart, or the Favorites page) is told why. Only this one known reason
+         is recognised and the text is fixed, so nothing from the address is written into the page. --}}
+    @if (request('reason') === 'favorites' && ! auth()->check())
+      <p id="favorites-notice" role="status" class="text-sm rounded-xl px-4 py-2.5 mb-4 bg-indigo-50 text-indigo-700 border border-indigo-100">Sign in to see and save your favorites.</p>
+    @endif
+
     <!-- Card (state rendered by JS) -->
     <div id="account-card" class="glass-panel bg-white/80 dark:bg-neutral-800 backdrop-blur-md rounded-3xl border border-gray-100 dark:border-none shadow-sm p-8">
     </div>
@@ -59,6 +65,7 @@
   }
 
   function renderWelcome(user) {
+    document.getElementById('favorites-notice')?.remove();
     const card = document.getElementById('account-card');
     const addedItemName = consumePendingCartItem();
     card.innerHTML = `

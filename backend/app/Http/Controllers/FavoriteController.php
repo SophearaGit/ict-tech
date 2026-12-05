@@ -16,7 +16,8 @@ class FavoriteController extends Controller
                 return response()->json(['ok' => false, 'error' => 'Please sign in.'], 401);
             }
 
-            return redirect()->route('account', ['redirect' => '/favorites']);
+            // "reason" lets the sign-in page say why the guest was sent there (see account.blade.php).
+            return redirect()->route('account', ['redirect' => '/favorites', 'reason' => 'favorites']);
         }
 
         // visible(): favorites of a switched-off brand stay saved but are hidden until the brand is ON again.
