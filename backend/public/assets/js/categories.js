@@ -85,6 +85,15 @@ function categorySwitchHtml(c) {
     </button>`;
 }
 
+// A category with no products is marked so nobody mistakes it for a live part of the catalog. The shop menu and tabs
+// list only categories that have something to buy, so an ON category with nothing in it is hidden there until it has
+// a product (the count here includes products of a switched-off brand, which the shop does not show).
+function emptyCategoryTagsHtml(c) {
+  if (c.productCount > 0) return '';
+  const tag = text => ` <span class="ml-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 dark:bg-neutral-600 dark:text-white">${text}</span>`;
+  return tag('No products yet') + (c.isActive ? tag('Hidden from shop until it has a product') : '');
+}
+
 function renderCategoriesTable() {
   const tbody = document.getElementById('categories-tbody');
   const empty = document.getElementById('categories-empty');
@@ -116,7 +125,7 @@ function renderCategoriesTable() {
     return `
       <tr class="border-t border-gray-100 dark:border-neutral-600">
         <td class="px-5 py-3">${iconCell}</td>
-        <td class="px-3 py-3.5 text-sm font-medium ${nameClass}">${nameCell}${c.isActive ? '' : ' <span class="ml-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 dark:bg-neutral-600 dark:text-white">Off</span>'}</td>
+        <td class="px-3 py-3.5 text-sm font-medium ${nameClass}">${nameCell}${c.isActive ? '' : ' <span class="ml-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 dark:bg-neutral-600 dark:text-white">Off</span>'}${emptyCategoryTagsHtml(c)}</td>
         <td class="px-3 py-3.5 text-xs font-mono text-gray-600 dark:text-gray-300">${escapeHtml(c.slug)}</td>
         <td class="px-3 py-3.5 text-sm text-gray-500 dark:text-white">${c.productCount}</td>
         <td class="px-3 py-3.5">${categorySwitchHtml(c)}</td>
@@ -197,8 +206,27 @@ function toggleCategory(id) {
     .catch(e => toastError(e, 'Failed to change the category.'));
 }
 
-function deleteCategory(id) {
-  apiFetch(`/admin/categories/${id}`, { method: 'DELETE' })
+// Asks first. A category that still has products cannot be deleted (the server refuses too), so the owner is told
+// why up front, with only a Close button.
+async function deleteCategory(id) {
+  const c = categories.find(x => x.id === id);
+  if (!c) return;
+  if (c.productCount > 0) {
+    await confirmAction({
+      title: `Can't delete ${c.name}`,
+      message: `${c.name} still has ${c.productCount} ${c.productCount === 1 ? 'product' : 'products'}. Move or delete them first.`,
+      confirmLabel: null,
+    });
+    return;
+  }
+  const ok = await confirmAction({
+    title: `Delete ${c.name}?`,
+    message: `${c.name} will be removed. This cannot be undone.`,
+    confirmLabel: 'Delete category',
+    danger: true,
+  });
+  if (!ok) return;
+  return apiFetch(`/admin/categories/${id}`, { method: 'DELETE' })
     .then(() => {
       categories = categories.filter(c => c.id !== id);
       renderCategoriesTable();

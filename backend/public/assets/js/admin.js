@@ -35,13 +35,27 @@ function apiFetch(url, options = {}) {
 let products = [];
 let currentView = 'dashboard';
 let tableFilter = 'all';
-let searchQ = '';
+let productsQ = '';  // what was typed in the search box on the Products page
+let ordersQ = '';    // what was typed in the search box on the Orders page (each page keeps its own text)
 let brandFilter = null; // the brand id chosen in the Brand drop-down of the Products page (null = all brands)
 let editingId = null;
 let restockId = null;
-let deleteId = null;
 let brands = [];             // [{id, name, productCount}] from /admin/brands, kept sorted by name
 let renamingBrandId = null;  // the Brands-table row that is currently in rename mode
+
+/* ── Money ──
+   The one way the admin writes a price or a total: "$" + thousands separators, cents only when there are some
+   ($79,906, $1,299.50, $0). A price from the server may be a number or a string such as "79906.00"; anything that is
+   not a number reads $0. Used by the product and order tables and (through formatAnalyticsMoney) the dashboard and
+   the sales report. */
+function formatMoney(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return '$0';
+  const cents = Math.round(Math.abs(number) * 100); // whole cents, so 0.1 + 0.2 reads $0.30
+  const rest = cents % 100;
+  const sign = number < 0 && cents > 0 ? '-' : '';
+  return `${sign}$${Math.floor(cents / 100).toLocaleString('en-US')}${rest ? `.${String(rest).padStart(2, '0')}` : ''}`;
+}
 
 /* ── Status helpers ── */
 function statusOf(p) {
@@ -115,11 +129,21 @@ function updateStats() {
   document.getElementById('stat-out').textContent     = out;
 }
 
+// What the count on the Products menu item counts: the products that are low (1 to 10) plus those that are out (0).
+function lowBadgeInfo(list) {
+  const low = list.filter(p => statusOf(p) === 'low').length;
+  const out = list.filter(p => statusOf(p) === 'out').length;
+  const count = low + out;
+  return { count, low, out, text: `${count} to restock`, detail: `${low} low stock, ${out} out of stock` };
+}
+
 function updateLowBadge() {
-  const cnt = products.filter(p => statusOf(p) !== 'in').length;
-  const b = document.getElementById('low-stock-badge');
-  b.textContent = cnt;
-  b.classList.toggle('hidden', cnt === 0);
+  const info = lowBadgeInfo(products);
+  const badge = document.getElementById('low-stock-badge');
+  // Built from numbers only. The split goes in the tooltip and, hidden from the eye, in the text a screen reader reads.
+  badge.innerHTML = `${info.text}<span class="sr-only"> (${info.detail})</span>`;
+  badge.setAttribute('title', info.detail);
+  badge.classList.toggle('hidden', info.count === 0);
 }
 
 /* ── Dashboard recent table ── */
@@ -131,7 +155,7 @@ function renderRecentTable() {
       <td class="px-5 py-3 flex items-center gap-3">
         <span class="text-sm font-medium text-gray-800 dark:text-white truncate max-w-[200px]">${p.name}</span>
       </td>
-      <td class="px-3 py-3 text-sm font-semibold text-gray-900 dark:text-white">$${p.price}</td>
+      <td class="px-3 py-3 text-sm font-semibold text-gray-900 dark:text-white">${formatMoney(p.price)}</td>
       <td class="px-3 py-3 text-sm text-gray-600 dark:text-white">${p.qty}</td>
       <td class="px-3 py-3">${statusBadge(p)}</td>
     </tr>`).join('');
@@ -166,8 +190,8 @@ function renderAlertsPanel() {
 // The brand is matched by id (a rename never breaks it); the search matches name, brand and category text.
 function narrowByBrandAndSearch(list) {
   if (brandFilter !== null) list = list.filter(p => p.brandId === brandFilter);
-  if (searchQ) {
-    const q = searchQ.toLowerCase();
+  if (productsQ) {
+    const q = productsQ.toLowerCase();
     list = list.filter(p => p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q)
       || p.category.toLowerCase().includes(q) || (p.categoryName || '').toLowerCase().includes(q));
   }
@@ -222,51 +246,154 @@ function renderProductsTable() {
   // The stock bar is measured against the biggest stock of ALL products, so bars stay comparable while a brand is chosen.
   const maxQty = Math.max(...products.map(p => p.qty), 50);
 
-  tbody.innerHTML = list.map(p => `
-    <tr class="trow border-b border-gray-50 dark:border-neutral-600 last:border-0">
-      <td class="px-5 py-3.5">
-        <div class="flex items-center gap-3">
+  // Five cells: product (with its brand and category underneath), price, stock, status, actions. Edit and Restock stay
+  // in view; Delete is under "More". Every button is at least 36 px (w-9 h-9). On a phone the row turns into a card
+  // (the data-label of each cell is its caption, see .rtable in the page's style block).
+  const iconBtn = 'w-9 h-9 inline-flex items-center justify-center rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500';
+  const stepBtn = 'w-9 h-9 rounded-lg bg-gray-100 dark:bg-neutral-600 dark:text-white text-gray-600 flex items-center justify-center text-base font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500';
+  tbody.innerHTML = list.map(p => {
+    const state = statusOf(p);
+    const qtyClass = state === 'out' ? 'text-red-600 dark:text-red-300 font-semibold'
+      : state === 'low' ? 'text-amber-700 dark:text-amber-300 font-semibold'
+      : 'text-gray-700 dark:text-white font-medium';
+    const name = escapeAttr(p.name);
+    return `
+    <tr class="trow rcard border-b border-gray-50 dark:border-neutral-600 last:border-0">
+      <td class="px-5 py-3.5" data-label="">
+        <div class="flex items-center gap-3 min-w-0">
           ${productThumbHtml(p)}
-          <div>
+          <div class="min-w-0">
             <p class="text-sm font-medium text-gray-900 dark:text-white">${escapeHtml(p.name)}</p>
+            <p class="text-xs text-gray-500 dark:text-gray-300 mt-0.5">${brandCellHtml(p)} · ${categoryCellHtml(p)}</p>
             ${p.trending ? `<span class="text-[10px] text-indigo-500 font-semibold">🔥 Trending</span>` : ''}
           </div>
         </div>
       </td>
-      <td class="px-3 py-3.5 text-sm text-gray-500 dark:text-white hidden sm:table-cell">${brandCellHtml(p)}</td>
-      <td class="px-3 py-3.5 text-sm text-gray-500 dark:text-white hidden md:table-cell">${categoryCellHtml(p)}</td>
-      <td class="px-3 py-3.5 text-sm font-semibold text-gray-900 dark:text-white">$${p.price}</td>
-      <td class="px-3 py-3.5">
-        <div class="flex items-center gap-2">
-          <span class="text-sm font-medium text-gray-700 dark:text-white w-8 text-right">${p.qty}</span>
-          <div class="flex gap-1">
-            <button onclick="quickQty('${p.id}',-1)" title="Remove 1"
-              class="w-6 h-6 rounded-md bg-gray-100 hover:bg-red-100 hover:text-red-600 text-gray-600 flex items-center justify-center text-sm font-bold transition-colors">−</button>
-            <button onclick="quickQty('${p.id}',1)" title="Add 1"
-              class="w-6 h-6 rounded-md bg-gray-100 hover:bg-green-100 hover:text-green-600 text-gray-600 flex items-center justify-center text-sm font-bold transition-colors">+</button>
+      <td class="px-3 py-3.5 text-sm font-semibold text-gray-900 dark:text-white" data-label="Price">${formatMoney(p.price)}</td>
+      <td class="px-3 py-3.5" data-label="Stock">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-sm ${qtyClass} w-8 text-right">${p.qty}</span>
+            <div class="flex gap-1">
+              <button onclick="quickQty('${p.id}',-1)" title="Remove 1" aria-label="Remove 1 from ${name}"
+                class="${stepBtn} hover:bg-red-100 hover:text-red-600">−</button>
+              <button onclick="quickQty('${p.id}',1)" title="Add 1" aria-label="Add 1 to ${name}"
+                class="${stepBtn} hover:bg-green-100 hover:text-green-600">+</button>
+            </div>
           </div>
-        </div>
-        ${stockBarHtml(p, maxQty)}
-      </td>
-      <td class="px-3 py-3.5">${statusBadge(p)}</td>
-      <td class="px-3 py-3.5">
-        <div class="flex items-center gap-1.5">
-          <button onclick="openEdit('${p.id}')" title="Edit"
-            class="p-1.5 rounded-lg hover:bg-indigo-50 hover:text-indigo-600 text-gray-400 transition-colors">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-          </button>
-          <button onclick="openRestock('${p.id}')" title="Restock"
-            class="p-1.5 rounded-lg hover:bg-green-50 hover:text-green-600 text-gray-400 transition-colors">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-          </button>
-          <button onclick="openDelete('${p.id}')" title="Delete"
-            class="p-1.5 rounded-lg hover:bg-red-50 hover:text-red-500 text-gray-400 transition-colors">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-          </button>
+          ${stockBarHtml(p, maxQty)}
         </div>
       </td>
-    </tr>`).join('');
+      <td class="px-3 py-3.5" data-label="Status">${statusBadge(p)}</td>
+      <td class="px-3 py-3.5" data-label="Actions">
+        <div class="flex items-center gap-1">
+          <button onclick="openEdit('${p.id}')" title="Edit" aria-label="Edit ${name}"
+            class="${iconBtn} hover:bg-indigo-50 hover:text-indigo-600 text-gray-500 dark:text-gray-300">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+          </button>
+          <button onclick="openRestock('${p.id}')" title="Restock" aria-label="Restock ${name}"
+            class="${iconBtn} hover:bg-green-50 hover:text-green-600 text-gray-500 dark:text-gray-300">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          </button>
+          ${moreMenuHtml(`product-${p.id}`, p.name, [{ label: 'Delete', onclick: `deleteProduct('${p.id}')`, danger: true }])}
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
 }
+
+/* ── "More" menu: the rarely used actions of a table row ──
+   moreMenuHtml() draws the row's "⋯" button and remembers its items; openMoreMenu() shows ONE floating menu on the page
+   (not inside the table, whose scroll area would clip it), placed under the button. It closes on Escape (focus goes back
+   to the button), on a click elsewhere, on scrolling and on resizing. The items are code written in this file (their
+   onclick text never comes from the database); only the labels are escaped. */
+const moreMenus = {};     // menu id -> [{ label, onclick, danger }], filled while the rows are drawn
+let moreMenuEl = null;    // the open floating menu, or null
+let moreMenuButton = null; // the button that opened it
+
+function moreMenuHtml(menuId, label, items) {
+  moreMenus[menuId] = items;
+  return `<button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="More actions for ${escapeAttr(label)}" title="More"
+      onclick="openMoreMenu(this, '${escapeAttr(menuId)}')"
+      class="more-btn w-9 h-9 inline-flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-neutral-600 dark:hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 transition-colors">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 12h.01M12 12h.01M19 12h.01"/></svg>
+    </button>`;
+}
+
+function moreMenuItemsHtml(items) {
+  return items.map(item => `<button type="button" role="menuitem" onclick="closeMoreMenu(); ${escapeAttr(item.onclick)}"
+      class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium ${item.danger ? 'text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-500/10' : 'text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-neutral-600'} focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">${escapeHtml(item.label)}</button>`).join('');
+}
+
+function openMoreMenu(button, menuId) {
+  const sameButton = moreMenuButton === button;
+  closeMoreMenu(false);
+  if (sameButton) return; // a second click on the same button just closes the menu
+  const items = moreMenus[menuId];
+  if (!items || items.length === 0) return;
+
+  const menu = document.createElement('div');
+  menu.id = 'more-menu';
+  menu.setAttribute('role', 'menu');
+  menu.className = 'bg-white dark:bg-neutral-700 border border-gray-100 dark:border-neutral-600 rounded-xl shadow-lg p-1';
+  // The page's CSS comes from the Tailwind CDN, which writes the rules for a NEW element a moment after it is added,
+  // and the size is measured right below. So what the placing depends on (fixed, minimum width, layer) is set inline.
+  menu.style.position = 'fixed';
+  menu.style.minWidth = '10rem';
+  menu.style.zIndex = '60';
+  menu.innerHTML = moreMenuItemsHtml(items);
+  document.body.appendChild(menu);
+
+  // Under the button with the right edges lined up; above it when there is no room below; always inside the screen.
+  const rect = button.getBoundingClientRect();
+  const width = menu.offsetWidth || 160;
+  const height = menu.offsetHeight || items.length * 44 + 8;
+  const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8));
+  const fitsBelow = rect.bottom + 4 + height <= window.innerHeight - 8;
+  menu.style.left = `${left}px`;
+  menu.style.top = `${fitsBelow ? rect.bottom + 4 : Math.max(8, rect.top - height - 4)}px`;
+
+  moreMenuEl = menu;
+  moreMenuButton = button;
+  button.setAttribute('aria-expanded', 'true');
+  menu.querySelector('[role="menuitem"]')?.focus({ preventScroll: true });
+}
+
+function closeMoreMenu(returnFocus = true) {
+  if (moreMenuEl) { moreMenuEl.remove(); moreMenuEl = null; }
+  if (moreMenuButton) {
+    const button = moreMenuButton;
+    moreMenuButton = null;
+    button.setAttribute('aria-expanded', 'false');
+    if (returnFocus && typeof button.focus === 'function') button.focus();
+  }
+}
+
+function moreMenuKeydown(event) {
+  if (!moreMenuEl) return;
+  if (event.key === 'Escape') { event.preventDefault(); closeMoreMenu(); return; }
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  // Arrow keys walk through the items, wrapping around.
+  event.preventDefault();
+  const items = [...moreMenuEl.querySelectorAll('[role="menuitem"]')];
+  if (items.length === 0) return;
+  const at = items.indexOf(document.activeElement);
+  const next = event.key === 'ArrowDown' ? (at + 1) % items.length : (at <= 0 ? items.length - 1 : at - 1);
+  items[next].focus();
+}
+
+function moreMenuOutsideClick(event) {
+  if (!moreMenuEl) return;
+  const target = event.target;
+  // The menu itself and any More button handle their own clicks.
+  if (target && typeof target.closest === 'function' && (target.closest('#more-menu') || target.closest('.more-btn'))) return;
+  closeMoreMenu(false);
+}
+
+document.addEventListener('keydown', moreMenuKeydown);
+document.addEventListener('click', moreMenuOutsideClick);
+window.addEventListener('scroll', () => closeMoreMenu(false), true); // true: also scrolls inside the table's scroll area
+window.addEventListener('resize', () => closeMoreMenu(false));
 
 /* ── Contact messages ── */
 let messages = [];
@@ -394,7 +521,8 @@ function renderBrandsTable() {
   if (!tbody) return;
 
   empty.classList.toggle('hidden', brands.length > 0);
-  const btn = 'px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors';
+  // Every button is at least 36 px tall (min-h-[36px]); the logo actions and Delete sit under "More".
+  const btn = 'px-3 min-h-[36px] rounded-lg text-xs font-semibold transition-colors';
   const soft = `${btn} bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-neutral-600 dark:hover:bg-neutral-500 dark:text-white`;
   tbody.innerHTML = brands.map(b => {
     const renaming = b.id === renamingBrandId;
@@ -407,18 +535,20 @@ function renderBrandsTable() {
       ? `<button onclick="saveRenameBrand(${b.id})" class="${btn} bg-indigo-500 hover:bg-indigo-600 text-white">Save</button>
          <button onclick="cancelRenameBrand()" class="${soft}">Cancel</button>`
       : `<button onclick="startRenameBrand(${b.id})" class="${soft}">Rename</button>
-         <button onclick="pickBrandLogo(${b.id})" class="${soft}">${b.logoUrl ? 'Change logo' : 'Add logo'}</button>
-         ${b.logoUrl ? `<button onclick="removeBrandLogo(${b.id})" class="${soft}">Remove logo</button>` : ''}
-         <button onclick="deleteBrand(${b.id})" class="${btn} bg-red-50 hover:bg-red-100 text-red-700 dark:text-red-300">Delete</button>`;
+         ${moreMenuHtml(`brand-${b.id}`, b.name, [
+           { label: b.logoUrl ? 'Change logo' : 'Add logo', onclick: `pickBrandLogo(${b.id})` },
+           ...(b.logoUrl ? [{ label: 'Remove logo', onclick: `removeBrandLogo(${b.id})` }] : []),
+           { label: 'Delete', onclick: `deleteBrand(${b.id})`, danger: true },
+         ])}`;
     // An OFF brand reads as muted text (not a faded row: fading would drop the contrast below AA).
     const nameClass = b.isActive ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-300';
     return `
       <tr class="border-t border-gray-100 dark:border-neutral-600">
-        <td class="px-5 py-3">${brandLogoHtml(b)}</td>
-        <td class="px-3 py-3.5 text-sm font-medium ${nameClass}">${nameCell}${b.isActive ? '' : ' <span class="ml-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 dark:bg-neutral-600 dark:text-white">Off</span>'}</td>
-        <td class="px-3 py-3.5 text-sm text-gray-500 dark:text-white">${b.productCount}</td>
-        <td class="px-3 py-3.5">${brandSwitchHtml(b)}</td>
-        <td class="px-3 py-3.5"><div class="flex flex-wrap gap-2">${actions}</div></td>
+        <td class="px-5 py-3" data-label="">${brandLogoHtml(b)}</td>
+        <td class="px-3 py-3.5 text-sm font-medium ${nameClass}" data-label="Brand">${nameCell}${b.isActive ? '' : ' <span class="ml-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 dark:bg-neutral-600 dark:text-white">Off</span>'}</td>
+        <td class="px-3 py-3.5 text-sm text-gray-500 dark:text-white" data-label="Products">${b.productCount}</td>
+        <td class="px-3 py-3.5" data-label="Status">${brandSwitchHtml(b)}</td>
+        <td class="px-3 py-3.5" data-label="Actions"><div class="flex flex-wrap items-center gap-1">${actions}</div></td>
       </tr>`;
   }).join('');
 
@@ -482,8 +612,27 @@ function saveRenameBrand(id) {
     .catch(e => toastError(e, 'Failed to rename brand.'));
 }
 
-function deleteBrand(id) {
-  apiFetch(`/admin/brands/${id}`, { method: 'DELETE' })
+// Asks first. A brand that still has products cannot be deleted (the server refuses too), so the owner is told why
+// up front, with only a Close button, instead of being asked a question whose answer cannot matter.
+async function deleteBrand(id) {
+  const b = brands.find(x => x.id === id);
+  if (!b) return;
+  if (b.productCount > 0) {
+    await confirmAction({
+      title: `Can't delete ${b.name}`,
+      message: `${b.name} still has ${b.productCount} ${b.productCount === 1 ? 'product' : 'products'}. Move or delete them first.`,
+      confirmLabel: null,
+    });
+    return;
+  }
+  const ok = await confirmAction({
+    title: `Delete ${b.name}?`,
+    message: `${b.name} and its logo will be removed. This cannot be undone.`,
+    confirmLabel: 'Delete brand',
+    danger: true,
+  });
+  if (!ok) return;
+  return apiFetch(`/admin/brands/${id}`, { method: 'DELETE' })
     .then(() => {
       brands = brands.filter(b => b.id !== id);
       renderBrandsTable();
@@ -728,8 +877,8 @@ function renderHistoryTable() {
   if (!tbody || !ordersLoaded) return;
 
   let list = orders;
-  if (searchQ) {
-    const q = searchQ.toLowerCase();
+  if (ordersQ) {
+    const q = ordersQ.toLowerCase();
     list = list.filter(o => [o.number, o.customer && o.customer.name, o.customer && o.customer.email, ...o.items.map(i => i.name)]
       .some(v => (v || '').toLowerCase().includes(q)));
   }
@@ -767,7 +916,7 @@ function renderHistoryTable() {
       <td class="px-3 py-3 text-sm text-gray-700 dark:text-white hidden sm:table-cell">
         ${o.items.map(i => `<p>${Number(i.quantity)} × ${escapeHtml(i.name)}</p>`).join('')}
       </td>
-      <td class="px-3 py-3 text-sm font-semibold text-red-500 whitespace-nowrap">$${Number(o.total).toFixed(2)}</td>
+      <td class="px-3 py-3 text-sm font-semibold text-red-500 whitespace-nowrap">${formatMoney(o.total)}</td>
       <td class="px-3 py-3 text-sm text-gray-700 dark:text-white hidden md:table-cell">${escapeHtml(ORDER_PAYMENT_LABEL[o.payment_method] || o.payment_method)}</td>
       <td class="px-3 py-3"><span class="${ORDER_STATUS_BADGE[o.status] || 'badge-low'} text-[10px] font-semibold px-2 py-0.5 rounded-full capitalize">${escapeHtml(o.status)}</span></td>
       <td class="px-3 py-3 text-sm text-gray-400 hidden md:table-cell">${formatMessageDate(o.created_at)}</td>
@@ -818,10 +967,29 @@ function filterByStatus(status) {
   renderProductsTable();
 }
 
+/* ── Search: one box in the top bar, but each page keeps its own text and its own hint ──
+   Only Products and Orders have a search; the box is hidden on every other page. */
+function searchHintFor(view) {
+  if (view === 'products') return 'Search products, brands, categories…';
+  if (view === 'history') return 'Search orders, customers, items…';
+  return null;
+}
+
+function updateSearchBox(view) {
+  const box = document.getElementById('topbar-search');
+  const input = document.getElementById('table-search');
+  const hint = searchHintFor(view);
+  // "hidden" and "flex" are both display classes, so exactly one of them is on at a time.
+  box.classList.toggle('hidden', hint === null);
+  box.classList.toggle('flex', hint !== null);
+  if (hint === null) return;
+  input.placeholder = hint;
+  input.value = view === 'history' ? ordersQ : productsQ;
+}
+
 function filterTable(q) {
-  searchQ = q;
-  renderProductsTable();
-  renderHistoryTable();
+  if (currentView === 'products') { productsQ = q; renderProductsTable(); }
+  else if (currentView === 'history') { ordersQ = q; renderHistoryTable(); }
 }
 
 /* ── Edit modal ── */
@@ -913,40 +1081,98 @@ function confirmRestock() {
     .catch(() => toast('Failed to restock.'));
 }
 
-function showBulkRestock() {
+// Sets EVERY out-of-stock product (every brand, whatever the Brand drop-down says) to 20, after the owner has seen
+// which products will change. Whatever happens, the table is refreshed so it shows what really changed.
+async function showBulkRestock() {
   const outOfStock = products.filter(p => statusOf(p) === 'out');
   if (outOfStock.length === 0) { toast('No out-of-stock items to restock!'); return; }
-  Promise.all(outOfStock.map(p =>
+
+  const count = outOfStock.length;
+  const noun = count === 1 ? 'product' : 'products';
+  const ok = await confirmAction({
+    title: `Restock ${count} out-of-stock ${noun}?`,
+    message: 'Each one will be set to 20 units. This includes every brand, whatever brand is chosen.',
+    items: outOfStock.map(p => ({ label: p.name, detail: '0 → 20' })),
+    confirmLabel: `Restock ${count} ${noun}`,
+  });
+  if (!ok) return;
+
+  const results = await Promise.allSettled(outOfStock.map(p =>
     apiFetch(`/admin/products/${p.id}`, { method: 'PUT', body: JSON.stringify({ qty: 20 }) })
       .then(updated => Object.assign(p, updated))
-  )).then(() => {
-    refreshAll();
-    toast(`✅ Restocked ${outOfStock.length} items to 20 units each`);
-  }).catch(() => toast('Some items failed to restock.'));
+  ));
+  refreshAll();
+  toast(results.some(r => r.status === 'rejected')
+    ? 'Some items failed to restock.'
+    : `✅ Restocked ${count} items to 20 units each`);
 }
 
-/* ── Delete modal ── */
-function openDelete(id) {
-  deleteId = id;
+/* ── Delete a product (asks first) ── */
+async function deleteProduct(id) {
   const p = products.find(x => x.id === id);
-  document.getElementById('del-name').textContent = p.name;
-  document.getElementById('delete-modal').classList.remove('hidden');
-}
-
-function closeDeleteModal() {
-  document.getElementById('delete-modal').classList.add('hidden');
-  deleteId = null;
-}
-
-function confirmDelete() {
-  apiFetch(`/admin/products/${deleteId}`, { method: 'DELETE' })
+  if (!p) return;
+  const ok = await confirmAction({
+    title: 'Delete product?',
+    message: `${p.name} will be removed from your catalog for good. This cannot be undone.`,
+    confirmLabel: 'Delete product',
+    danger: true,
+  });
+  if (!ok) return;
+  return apiFetch(`/admin/products/${id}`, { method: 'DELETE' })
     .then(() => {
-      products = products.filter(x => x.id !== deleteId);
+      products = products.filter(x => x.id !== id);
       refreshAll();
-      closeDeleteModal();
       toast('Product deleted.');
     })
     .catch(() => toast('Failed to delete product.'));
+}
+
+/* ── The top-bar button follows the page ──
+   Each page offers the one action that belongs to it, and pages with none (Add Product, Messages, Sales Report) show
+   no button. Brands, Categories and Admins already have their add form at the top of the page, so there the button
+   puts the cursor in that form. */
+function headerActionFor(view) {
+  switch (view) {
+    case 'dashboard':
+    case 'products': return { label: 'Add product', icon: 'plus' };
+    case 'brands': return { label: 'Add brand', icon: 'plus' };
+    case 'categories': return { label: 'Add category', icon: 'plus' };
+    case 'admins': return { label: 'Add admin', icon: 'plus' };
+    case 'history': return { label: 'Refresh', icon: 'refresh' };
+    default: return null;
+  }
+}
+
+function updateHeaderAction(view) {
+  const button = document.getElementById('header-action');
+  if (!button) return;
+  const action = headerActionFor(view);
+  button.classList.toggle('hidden', !action);
+  if (!action) return;
+  const path = action.icon === 'refresh'
+    ? 'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15'
+    : 'M12 4v16m8-8H4';
+  document.getElementById('header-action-icon').innerHTML =
+    `<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="${path}"/></svg>`;
+  document.getElementById('header-action-label').textContent = action.label;
+  button.setAttribute('aria-label', action.label); // the words are hidden on a phone, the icon stays
+}
+
+function runHeaderAction() {
+  const focusForm = id => {
+    const field = document.getElementById(id);
+    if (!field) return;
+    if (field.scrollIntoView) field.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    field.focus({ preventScroll: true });
+  };
+  switch (currentView) {
+    case 'dashboard':
+    case 'products': showView('add'); break;
+    case 'brands': focusForm('brand-add-name'); break;
+    case 'categories': focusForm('category-add-name'); break;
+    case 'admins': focusForm('admin-add-name'); break;
+    case 'history': loadOrders(); break;
+  }
 }
 
 /* ── Add product form ── */
@@ -962,9 +1188,10 @@ function showView(view) {
     if (nav) nav.classList.toggle('active', v === view);
   });
   currentView = view;
+  updateHeaderAction(view);
   const titles = {dashboard:'Dashboard',products:'Products',add:'Add Product',history:'Orders',messages:'Messages',brands:'Brands',categories:'Categories',admins:'Admins',report:'Sales Report'};
   document.getElementById('page-title').textContent = titles[view] || '';
-  document.getElementById('topbar-search').classList.toggle('hidden', !['products','history'].includes(view));
+  updateSearchBox(view);
 
   if (view === 'dashboard' && typeof loadDashboardSales === 'function') loadDashboardSales(); // analytics.js loads after this file; reload so new orders show
   if (view === 'add' && !editingId) resetAddForm();
@@ -1074,6 +1301,70 @@ function toast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.innerHTML = '', 2800);
 }
+
+/* ── Shared confirmation dialog ──
+   One dialog for every risky action (Bulk Restock, deletes): it says what will happen, lists what is affected
+   and waits. confirmAction() resolves true on Confirm and false on Cancel, Escape or a click outside the card.
+   options: { title, message, items: [{ label, detail }], confirmLabel (null = information only), danger } */
+let confirmResolve = null;   // answers the open dialog's promise; null while no dialog is waiting
+let confirmOpener = null;    // what had the focus before the dialog opened, so it gets it back
+
+function confirmDialogHtml({ title, message, items = [], confirmLabel = 'Confirm', danger = false }) {
+  const maxItems = 8; // a longer list shows its first 8 and sums up the rest as "and N more"
+  const shown = items.slice(0, maxItems);
+  const rest = items.length - shown.length;
+  const list = shown.length
+    ? `<ul class="text-left text-sm text-gray-700 dark:text-gray-200 bg-gray-50 dark:bg-neutral-800 rounded-xl px-4 py-1 mb-4 max-h-48 overflow-y-auto divide-y divide-gray-100 dark:divide-neutral-600">
+        ${shown.map(i => `<li class="flex items-center justify-between gap-3 py-2"><span class="truncate">${escapeHtml(i.label)}</span>${i.detail ? `<span class="shrink-0 text-xs font-semibold text-gray-500 dark:text-gray-300">${escapeHtml(i.detail)}</span>` : ''}</li>`).join('')}
+      </ul>${rest > 0 ? `<p class="text-xs text-gray-500 dark:text-gray-300 -mt-2 mb-4">and ${rest} more</p>` : ''}`
+    : '';
+  const icon = danger
+    ? '<div class="w-14 h-14 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl" aria-hidden="true">⚠️</div>'
+    : '';
+  const ring = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2';
+  const confirmButton = confirmLabel === null ? '' : `
+      <button type="button" id="confirm-ok" onclick="answerConfirm(true)"
+        class="flex-1 ${danger ? 'bg-red-500 hover:bg-red-600' : 'bg-indigo-500 hover:bg-indigo-600'} text-white font-semibold py-2.5 rounded-xl text-sm transition-colors ${ring}">${escapeHtml(confirmLabel)}</button>`;
+  return `${icon}
+    <h3 id="confirm-title" class="font-display font-bold text-lg text-gray-900 dark:text-white mb-2">${escapeHtml(title)}</h3>
+    <p class="text-gray-500 dark:text-gray-300 text-sm mb-4">${escapeHtml(message)}</p>
+    ${list}
+    <div class="flex gap-3">${confirmButton}
+      <button type="button" id="confirm-cancel" onclick="answerConfirm(false)"
+        class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-neutral-600 dark:hover:bg-neutral-500 dark:text-white font-semibold py-2.5 rounded-xl text-sm transition-colors ${ring}">${confirmLabel === null ? 'Close' : 'Cancel'}</button>
+    </div>`;
+}
+
+function confirmAction(options) {
+  if (confirmResolve) answerConfirm(false); // one dialog at a time: an older one counts as cancelled
+  confirmOpener = document.activeElement || null;
+  document.getElementById('confirm-body').innerHTML = confirmDialogHtml(options);
+  document.getElementById('confirm-modal').classList.remove('hidden');
+  // A dangerous or information-only dialog starts on Cancel/Close so Enter can never delete by accident.
+  const startOn = options.confirmLabel !== null && !options.danger ? 'confirm-ok' : 'confirm-cancel';
+  document.getElementById(startOn)?.focus();
+  return new Promise(resolve => { confirmResolve = resolve; });
+}
+
+function answerConfirm(accepted) {
+  if (!confirmResolve) return; // nothing is waiting: a double click on Confirm lands here
+  const resolve = confirmResolve;
+  confirmResolve = null;
+  for (const id of ['confirm-ok', 'confirm-cancel']) {
+    const button = document.getElementById(id);
+    if (button) button.disabled = true;
+  }
+  document.getElementById('confirm-modal').classList.add('hidden');
+  const opener = confirmOpener;
+  confirmOpener = null;
+  if (opener && typeof opener.focus === 'function') opener.focus();
+  resolve(accepted === true);
+}
+
+function confirmKeydown(event) {
+  if (event.key === 'Escape' && confirmResolve) answerConfirm(false);
+}
+document.addEventListener('keydown', confirmKeydown);
 
 /* ── Fix sidebar on desktop ── */
 window.addEventListener('resize', () => {

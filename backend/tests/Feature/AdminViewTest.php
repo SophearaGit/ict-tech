@@ -197,6 +197,18 @@ class AdminViewTest extends TestCase
         }
     }
 
+    public function test_the_products_badge_has_readable_colours(): void
+    {
+        $html = $this->actingAs($this->makeAdmin(), 'admin')->get(route('admin-view'))->assertOk()->getContent();
+
+        $this->assertSame(1, preg_match('~<span id="low-stock-badge"[^>]*>~', $html, $tag), 'the badge was not found');
+        // White text on the old amber background could not be read once the badge holds words.
+        $this->assertStringContainsString('bg-amber-100', $tag[0]);
+        $this->assertStringContainsString('text-amber-800', $tag[0]);
+        $this->assertStringContainsString('dark:text-amber-200', $tag[0]);
+        $this->assertStringNotContainsString('text-white', $tag[0]);
+    }
+
     public function test_the_low_stock_count_sits_on_the_products_menu_item(): void
     {
         $this->actingAs($this->makeAdmin(), 'admin')->get(route('admin-view'))->assertOk()
@@ -283,5 +295,124 @@ class AdminViewTest extends TestCase
         $response = $this->actingAs($zed, 'admin')->get(route('admin-view'))->assertOk();
 
         $response->assertSee('&lt;i&gt;Zed&lt;/i&gt;', false)->assertDontSee('<i>Zed</i>', false);
+    }
+
+    public function test_the_products_table_has_five_focused_columns(): void
+    {
+        $html = $this->actingAs($this->makeAdmin(), 'admin')->get(route('admin-view'))->assertOk()->getContent();
+
+        $this->assertSame(1, preg_match('~id="view-products".*?id="view-add"~s', $html, $section), 'the Products page was not found');
+        preg_match_all('~<th\b[^>]*>(.*?)</th>~s', $section[0], $headings);
+
+        $this->assertSame(['Product', 'Price', 'Stock', 'Status', 'Actions'], array_map('trim', $headings[1]));
+        $this->assertStringContainsString('<table class="w-full rtable">', $section[0]);
+        $this->assertStringContainsString('.rtable', $html, 'the phone card styles are missing');
+    }
+
+    public function test_the_admins_and_brands_tables_can_turn_into_cards(): void
+    {
+        $html = $this->actingAs($this->makeAdmin(), 'admin')->get(route('admin-view'))->assertOk()->getContent();
+
+        foreach (['id="view-brands".*?id="view-categories"' => 'brands', 'id="view-admins".*?id="view-history"' => 'admins'] as $pattern => $page) {
+            $this->assertSame(1, preg_match('~'.$pattern.'~s', $html, $section), "the {$page} page was not found");
+            $this->assertStringContainsString('<table class="w-full rtable">', $section[0], "the {$page} table cannot turn into cards");
+        }
+
+        // The owner's row has no actions: on a phone its empty cell must not leave a lonely "Actions" caption.
+        $this->assertStringContainsString('.rtable td:empty', $html);
+    }
+
+    public function test_the_top_bar_button_is_page_specific(): void
+    {
+        $html = $this->actingAs($this->makeAdmin(), 'admin')->get(route('admin-view'))->assertOk()->getContent();
+
+        $this->assertSame(1, preg_match('~<!-- Top bar -->.*?<main~s', $html, $bar), 'the top bar was not found');
+        $this->assertStringContainsString('id="header-action"', $bar[0]);
+        $this->assertStringContainsString('onclick="runHeaderAction()"', $bar[0]);
+        $this->assertStringContainsString('id="header-action-label"', $bar[0]);
+        $this->assertStringNotContainsString('Add Product', $bar[0], 'the top bar still has the fixed Add Product button');
+        $this->assertStringNotContainsString("showView('add')", $bar[0]);
+    }
+
+    /** The words of the sidebar menu, in order, with every tag stripped. */
+    private function sidebarWords(string $html): string
+    {
+        $this->assertSame(1, preg_match('~<!-- Nav -->.*?</nav>~s', $html, $nav), 'the sidebar menu was not found');
+
+        return trim(preg_replace('~\s+~', ' ', strip_tags($nav[0])));
+    }
+
+    public function test_the_sidebar_is_grouped_and_labelled(): void
+    {
+        $html = $this->actingAs($this->makeAdmin(), 'admin')->get(route('admin-view'))->assertOk()->getContent();
+
+        $this->assertSame(
+            'Overview Dashboard View shop Catalog Products Add product Brands Categories Sales Orders Sales report Inbox Messages Team Admins',
+            $this->sidebarWords($html)
+        );
+        // Everything the page's script and the other tests rely on is still where it was.
+        foreach (['dashboard', 'products', 'add', 'brands', 'categories', 'admins', 'messages', 'history', 'report'] as $view) {
+            $this->assertStringContainsString("id=\"nav-{$view}\"", $html);
+            $this->assertStringContainsString("onclick=\"showView('{$view}')\"", $html);
+        }
+        // The current section gets a purple edge as well as the dark fill.
+        $this->assertMatchesRegularExpression('~\.nav-item\.active\s*\{[^}]*inset 3px 0 0~', $html);
+        // Five headings and a taller bottom block must not push the last items out of view on a laptop screen.
+        $this->assertMatchesRegularExpression('~#sidebar \.nav-item\s*\{[^}]*padding-top:\s*0\.5rem~', $html);
+        // On a short window (a 768 px laptop) the rows shrink further, so the menu does not need scrolling.
+        $this->assertMatchesRegularExpression('~@media \(max-height: 830px\)\s*\{[^@]*#sidebar \.nav-item[^@]*\.sidebar-foot~s', $html);
+        $this->assertStringContainsString('class="sidebar-foot ', $html);
+    }
+
+    public function test_my_password_and_log_out_are_labelled_buttons(): void
+    {
+        $html = $this->actingAs($this->makeAdmin(), 'admin')->get(route('admin-view'))->assertOk()->getContent();
+
+        // Words you can read, not only a tooltip on an icon.
+        $this->assertMatchesRegularExpression('~<button[^>]*id="mypw-btn"[^>]*onclick="openMyPassword\(\)"[^>]*>.*?My password.*?</button>~s', $html);
+        $this->assertMatchesRegularExpression('~<form method="POST" action="'.preg_quote(route('admin-logout'), '~').'">.*?Log out.*?</form>~s', $html);
+    }
+
+    public function test_staff_see_no_team_heading(): void
+    {
+        $html = $this->actingAs($this->makeStaff(), 'admin')->get(route('admin-view'))->assertOk()->getContent();
+
+        $this->assertSame(
+            'Overview Dashboard View shop Catalog Products Add product Brands Categories Sales Orders Sales report Inbox Messages',
+            $this->sidebarWords($html)
+        );
+        $this->assertStringNotContainsString('id="nav-admins"', $html);
+    }
+
+    public function test_the_search_box_is_not_forced_visible_by_a_wide_screen_class(): void
+    {
+        $html = $this->actingAs($this->makeAdmin(), 'admin')->get(route('admin-view'))->assertOk()->getContent();
+
+        $this->assertSame(1, preg_match('~<div id="topbar-search"[^>]*>~', $html, $tag), 'the search box was not found');
+        // "md:flex" would keep it on screen on every page of a wide window, whatever the script hides.
+        $this->assertStringNotContainsString('md:flex', $tag[0]);
+        $this->assertMatchesRegularExpression('~class="[^"]*\bhidden\b~', $tag[0], 'the box starts hidden (the Dashboard has no search)');
+        $this->assertStringContainsString('id="table-search"', $html);
+
+        // The hints are long ("Search products, brands, categories…"), so the field is wide enough to show them.
+        $this->assertSame(1, preg_match('~<input id="table-search"[^>]*>~', $html, $input));
+        $this->assertStringContainsString('lg:w-64', $input[0]);
+    }
+
+    public function test_the_old_product_delete_pop_up_is_gone(): void
+    {
+        $this->actingAs($this->makeAdmin(), 'admin')->get(route('admin-view'))->assertOk()
+            ->assertDontSee('id="delete-modal"', false)
+            ->assertDontSee('confirmDelete()', false)
+            ->assertDontSee('closeDeleteModal()', false);
+    }
+
+    public function test_admin_view_has_the_shared_confirmation_dialog(): void
+    {
+        $this->actingAs($this->makeAdmin(), 'admin')->get(route('admin-view'))->assertOk()
+            ->assertSee('id="confirm-modal"', false)
+            ->assertSee('id="confirm-body"', false)
+            ->assertSee('aria-modal="true"', false)
+            ->assertSee('aria-labelledby="confirm-title"', false);
     }
 }

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Order;
+use App\Support\ShopCategories;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\MakesShopData;
 use Tests\TestCase;
@@ -37,6 +38,10 @@ class ShopCategoriesTest extends TestCase
     {
         Category::create(['slug' => 'gaming-mice', 'name' => 'Gaming Mice', 'icon' => '🖱️']);
         $this->makeProduct(['name' => 'Mouse X', 'category' => 'gaming-mice']);
+        // A category is only offered while it has something to buy, so every one this test expects gets a product.
+        foreach (self::OLD_FOUR as $slug) {
+            $this->makeProduct(['name' => "Item {$slug}", 'category' => $slug]);
+        }
 
         $this->get('/')->assertOk()
             ->assertSee('Gaming Mice')
@@ -57,6 +62,9 @@ class ShopCategoriesTest extends TestCase
         Category::where('slug', 'phones')->update(['name' => 'Mobiles']);
         $this->setActive('laptops', false);
         Category::create(['slug' => 'gaming-mice', 'name' => 'Gaming Mice', 'icon' => '🖱️']);
+        // A category is only offered while it has something to buy.
+        $this->makeProduct(['name' => 'Galaxy', 'category' => 'phones']);
+        $this->makeProduct(['name' => 'Mouse X', 'category' => 'gaming-mice']);
 
         $this->get(route('shop'))->assertOk()
             ->assertSee("label: 'Mobiles'", false)
@@ -96,7 +104,8 @@ class ShopCategoriesTest extends TestCase
 
         $this->get('/')->assertDontSee(route('shop.category', 'laptops'), false);
         $shop = $this->get(route('shop'))->assertOk();
-        $this->assertSame(['phones', 'earphones', 'powerbanks'], $shop->viewData('categories')->pluck('slug')->all());
+        // Only phones has a product left to buy; earphones and powerbanks are empty, so they are not offered.
+        $this->assertSame(['phones'], $shop->viewData('categories')->pluck('slug')->all());
         $shop->assertDontSee("slug: 'laptops'", false);
         $this->assertSame(['iPhone'], $this->productNames($shop));
         $favorites = $this->actingAs($customer)->getJson(route('favorites'))->assertOk()->json();
@@ -260,5 +269,61 @@ class ShopCategoriesTest extends TestCase
 
         $this->assertSame(0, Order::count());
         $this->assertSame(5, $laptop->fresh()->qty);
+    }
+
+    // ── a category with nothing to buy is not offered (menu, phone menu, tabs) ──────────────────────────────────
+
+    private function slugsInTheTabs(): array
+    {
+        return $this->get(route('shop'))->assertOk()->viewData('categories')->pluck('slug')->all();
+    }
+
+    public function test_an_empty_category_is_not_in_the_menu_or_the_tabs(): void
+    {
+        Category::create(['slug' => 'gaming-mice', 'name' => 'Gaming Mice', 'icon' => '🖱️']);
+
+        // The home page layout draws the Shop menu AND the phone menu from the same list.
+        $this->get('/')->assertOk()->assertDontSee(route('shop.category', 'gaming-mice'), false)->assertDontSee('Gaming Mice');
+        $this->assertNotContains('gaming-mice', $this->slugsInTheTabs());
+        $this->get(route('shop'))->assertDontSee("slug: 'gaming-mice'", false);
+    }
+
+    public function test_a_category_appears_once_it_has_a_product_of_an_on_brand(): void
+    {
+        Category::create(['slug' => 'gaming-mice', 'name' => 'Gaming Mice', 'icon' => '🖱️']);
+        $this->makeProduct(['name' => 'Mouse X', 'category' => 'gaming-mice']);
+
+        $this->get('/')->assertOk()->assertSee(route('shop.category', 'gaming-mice'), false)->assertSee('Gaming Mice');
+        $this->assertContains('gaming-mice', $this->slugsInTheTabs());
+    }
+
+    public function test_a_category_disappears_again_when_its_only_brand_is_switched_off(): void
+    {
+        Category::create(['slug' => 'gaming-mice', 'name' => 'Gaming Mice', 'icon' => '🖱️']);
+        $brand = $this->makeBrand('Nokia');
+        $this->makeProduct(['name' => 'Mouse X', 'category' => 'gaming-mice', 'brand_id' => $brand->id]);
+        $this->assertContains('gaming-mice', $this->slugsInTheTabs());
+
+        $brand->forceFill(['is_active' => false])->save();
+
+        $this->assertNotContains('gaming-mice', $this->slugsInTheTabs());
+        $this->get('/')->assertOk()->assertDontSee(route('shop.category', 'gaming-mice'), false);
+    }
+
+    public function test_an_empty_category_still_opens_by_its_own_address(): void
+    {
+        Category::create(['slug' => 'gaming-mice', 'name' => 'Gaming Mice', 'icon' => '🖱️']);
+
+        $this->get(route('shop.category', 'gaming-mice'))->assertOk();
+    }
+
+    public function test_the_category_rule_does_not_touch_the_list_the_home_tiles_use(): void
+    {
+        Category::create(['slug' => 'gaming-mice', 'name' => 'Gaming Mice', 'icon' => '🖱️']);
+        $categories = app(ShopCategories::class);
+
+        $this->assertContains('gaming-mice', $categories->active()->pluck('slug')->all(), 'active() must still list an empty ON category');
+        $this->assertNotNull($categories->find('gaming-mice'));
+        $this->assertNotContains('gaming-mice', $categories->shoppable()->pluck('slug')->all());
     }
 }

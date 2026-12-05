@@ -45,7 +45,32 @@
   .brand-switch.is-on .brand-switch-knob{transform:translateX(1rem);}
 
   /* Sidebar nav active state */
-  .nav-item.active{background:#1f2937;color:#fff;}
+  .nav-item.active{background:#1f2937;color:#fff;box-shadow:inset 3px 0 0 #6366f1;}
+  /* Tighter rows, so five group headings and the taller bottom block still leave every item in view on a laptop. */
+  #sidebar .nav-item{padding-top:0.5rem;padding-bottom:0.5rem;}
+  @media (max-height: 830px) {
+    /* A short window (a 768 px laptop): shrink rows, gaps and the bottom block so the menu needs no scrolling. */
+    #sidebar nav{padding-top:0.5rem;padding-bottom:0.5rem;}
+    #sidebar nav > * + *{margin-top:0 !important;}
+    #sidebar .nav-item{padding-top:0.375rem;padding-bottom:0.375rem;}
+    #sidebar [data-nav-group]{padding-top:0.5rem;padding-bottom:0.125rem;}
+    #sidebar .sidebar-foot{padding-top:0.5rem;padding-bottom:0.5rem;}
+    #sidebar .sidebar-foot button{min-height:32px;}
+  }
+
+  /* Tables that turn into stacked cards on phones: class "rtable" on the <table>, data-label="Caption" on each <td>
+     (an empty data-label means the cell is the card's title and shows no caption). */
+  @media (max-width: 639px) {
+    .rtable, .rtable tbody { display: block; }
+    .rtable thead { display: none; }
+    .rtable tr { display: block; padding: 0.75rem 1rem; border-bottom: 1px solid #f3f4f6; }
+    .rtable td { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.4rem 0 !important; }
+    .rtable td::before { content: attr(data-label); flex-shrink: 0; font-size: 0.65rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #6b7280; }
+    .rtable td[data-label=""]::before { display: none; }
+    .rtable td:empty { display: none; }
+    html.dark .rtable tr { border-bottom-color: #525252; }
+    html.dark .rtable td::before { color: #d4d4d4; }
+  }
 
   /* Printing (Sales Report): only the report, on plain white, whatever the theme */
   @media print {
@@ -83,18 +108,24 @@
 
   <!-- Nav -->
   <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1 dark:border-none">
+    <p data-nav-group class="px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-300">Overview</p>
     <button onclick="showView('dashboard')" id="nav-dashboard" class="nav-item w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-gray-700 hover:bg-gray-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:text-white focus:bg-gray-800 active:bg-gray-800 dark:text-white dark:focus:bg-neutral-600 dark:active:bg-neutral-900 dark:hover:bg-neutral-600">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
       Dashboard
     </button>
+    <a href="{{ route('shop') }}" target="_blank" class="nav-item w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-gray-700 dark:text-white dark:focus:bg-neutral-600 dark:active:bg-neutral-900 dark:hover:bg-neutral-600 hover:bg-gray-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 active:bg-gray-800 focus:text-white focus:bg-gray-800">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+      View shop
+    </a>
+    <p data-nav-group class="px-3 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-300">Catalog</p>
     <button onclick="showView('products')" id="nav-products" class="nav-item w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-gray-700 dark:text-white dark:focus:bg-neutral-600 dark:active:bg-neutral-900 dark:hover:bg-neutral-600 hover:bg-gray-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 active:bg-gray-800 focus:text-white focus:bg-gray-800">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"/></svg>
       Products
-      <span id="low-stock-badge" class="ml-auto bg-amber-400 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full hidden"></span>
+      <span id="low-stock-badge" class="ml-auto bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200 text-[10px] font-bold px-2 py-0.5 rounded-full hidden"></span>
     </button>
     <button onclick="showView('add')" id="nav-add" class="nav-item w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-gray-700 dark:text-white dark:focus:bg-neutral-600 dark:active:bg-neutral-900 dark:hover:bg-neutral-600 hover:bg-gray-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 active:bg-gray-800 focus:text-white focus:bg-gray-800">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-      Add Products
+      Add product
     </button>
     <button onclick="showView('brands')" id="nav-brands" class="nav-item w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-gray-700 dark:text-white dark:focus:bg-neutral-600 dark:active:bg-neutral-900 dark:hover:bg-neutral-600 hover:bg-gray-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 active:bg-gray-800 focus:text-white focus:bg-gray-800">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
@@ -104,49 +135,50 @@
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
       Categories
     </button>
-    {{-- Only owners are sent the Admins item and page. Staff also get 403 from the server if they type its address. --}}
-    @if (Auth::guard('admin')->user()->isOwner())
-    <button onclick="showView('admins')" id="nav-admins" class="nav-item w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-gray-700 dark:text-white dark:focus:bg-neutral-600 dark:active:bg-neutral-900 dark:hover:bg-neutral-600 hover:bg-gray-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 active:bg-gray-800 focus:text-white focus:bg-gray-800">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-      Admins
-    </button>
-    @endif
-    <button onclick="showView('messages')" id="nav-messages" class="nav-item w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-gray-700 dark:text-white dark:focus:bg-neutral-600 dark:active:bg-neutral-900 dark:hover:bg-neutral-600 hover:bg-gray-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 active:bg-gray-800 focus:text-white focus:bg-gray-800">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-      Message
-    </button>
-    <a href="{{ route('shop') }}" target="_blank" class="nav-item w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-gray-700 dark:text-white dark:focus:bg-neutral-600 dark:active:bg-neutral-900 dark:hover:bg-neutral-600 hover:bg-gray-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 active:bg-gray-800 focus:text-white focus:bg-gray-800">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-      View
-    </a>
+    <p data-nav-group class="px-3 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-300">Sales</p>
     <button onclick="showView('history')" id="nav-history" class="nav-item w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-gray-700 dark:text-white dark:focus:bg-neutral-600 dark:active:bg-neutral-900 dark:hover:bg-neutral-600 hover:bg-gray-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 active:bg-gray-800 focus:text-white focus:bg-gray-800">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
       Orders
     </button>
     <button onclick="showView('report')" id="nav-report" class="nav-item w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-gray-700 dark:text-white dark:focus:bg-neutral-600 dark:active:bg-neutral-900 dark:hover:bg-neutral-600 hover:bg-gray-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 active:bg-gray-800 focus:text-white focus:bg-gray-800">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-6m4 6V7m4 10v-3M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-      Sales Report
+      Sales report
     </button>
+    <p data-nav-group class="px-3 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-300">Inbox</p>
+    <button onclick="showView('messages')" id="nav-messages" class="nav-item w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-gray-700 dark:text-white dark:focus:bg-neutral-600 dark:active:bg-neutral-900 dark:hover:bg-neutral-600 hover:bg-gray-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 active:bg-gray-800 focus:text-white focus:bg-gray-800">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+      Messages
+    </button>
+    {{-- Only owners are sent the Admins item and page. Staff also get 403 from the server if they type its address. --}}
+    @if (Auth::guard('admin')->user()->isOwner())
+    <p data-nav-group class="px-3 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-300">Team</p>
+    <button onclick="showView('admins')" id="nav-admins" class="nav-item w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-gray-700 dark:text-white dark:focus:bg-neutral-600 dark:active:bg-neutral-900 dark:hover:bg-neutral-600 hover:bg-gray-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 active:bg-gray-800 focus:text-white focus:bg-gray-800">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+      Admins
+    </button>
+    @endif
   </nav>
 
   <!-- User -->
-  <div class="px-4 py-4 border-t border-gray-100 dark:border-none flex items-center justify-between">
-    <div class="flex items-center gap-3">
+  <div class="sidebar-foot px-4 py-3 border-t border-gray-100 dark:border-none">
+    <div class="flex items-center gap-3 mb-2">
       <div class="w-8 h-8 bg-indigo-100 rounded-full flex items-center justify-center text-sm font-bold text-indigo-600">{{ substr(Auth::guard('admin')->user()->name, 0, 1) }}</div>
-      <div>
-        <p class="text-xs font-semibold text-gray-800 dark:text-white" id="admin-name">{{ Auth::guard('admin')->user()->name }}</p>
+      <div class="min-w-0">
+        <p class="text-xs font-semibold text-gray-800 dark:text-white truncate" id="admin-name">{{ Auth::guard('admin')->user()->name }}</p>
         <p class="text-[10px] text-gray-600 dark:text-gray-300" id="admin-role">{{ ucfirst(Auth::guard('admin')->user()->role) }}</p>
       </div>
     </div>
-    <div class="flex items-center gap-1">
+    <div class="flex flex-col gap-1">
       {{-- Every admin, owner or staff, can change their own password. --}}
-      <button type="button" id="mypw-btn" onclick="openMyPassword()" title="My password" aria-label="My password" class="glass-icon-btn border border-transparent p-1.5 rounded-lg transition-colors text-gray-600 dark:text-gray-300 hover:text-indigo-600">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+      <button type="button" id="mypw-btn" onclick="openMyPassword()" class="w-full flex items-center gap-2.5 px-3 min-h-[36px] rounded-xl text-sm font-medium transition-colors text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-neutral-600">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+        My password
       </button>
       <form method="POST" action="{{ route('admin-logout') }}">
         @csrf
-        <button type="submit" title="Logout" class="glass-icon-btn border border-transparent p-1.5 rounded-lg transition-colors text-gray-400 hover:text-red-500">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+        <button type="submit" class="w-full flex items-center gap-2.5 px-3 min-h-[36px] rounded-xl text-sm font-medium transition-colors text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 text-gray-700 hover:bg-red-50 hover:text-red-600 dark:text-gray-200 dark:hover:bg-red-500/10 dark:hover:text-red-300">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+          Log out
         </button>
       </form>
     </div>
@@ -171,15 +203,16 @@
     </div>
     <!-- Right -->
     <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
-      <div id="topbar-search" class="hidden md:flex items-center bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 gap-2 dark:bg-slate-800/80 dark:border-slate-700 dark:focus-within:border-indigo-400/70 dark:focus-within:ring-2 dark:focus-within:ring-indigo-400/25">
+      <div id="topbar-search" class="hidden items-center bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 gap-2 dark:bg-slate-800/80 dark:border-slate-700 dark:focus-within:border-indigo-400/70 dark:focus-within:ring-2 dark:focus-within:ring-indigo-400/25">
         <svg class="w-3.5 h-3.5 text-gray-400 dark:text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-        <input id="table-search" type="text" placeholder="Search products…" oninput="filterTable(this.value)"
-          class="bg-transparent text-xs text-gray-700 placeholder-gray-400 dark:text-slate-200 dark:placeholder-slate-400 outline-none w-28 md:w-40"/>
+        <input id="table-search" type="text" placeholder="Search products, brands, categories…" oninput="filterTable(this.value)"
+          class="bg-transparent text-xs text-gray-700 placeholder-gray-400 dark:text-slate-200 dark:placeholder-slate-400 outline-none w-28 md:w-52 lg:w-64"/>
       </div>
-      <button onclick="showView('add')"
-        class="flex items-center gap-1.5 bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-semibold px-2.5 sm:px-4 py-2 rounded-xl transition-colors whitespace-nowrap">
-        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
-        <span class="hidden sm:inline">Add Product</span>
+      {{-- The one action of the page being shown (named, shown or hidden by updateHeaderAction() in admin.js). --}}
+      <button id="header-action" type="button" onclick="runHeaderAction()" aria-label="Add product"
+        class="flex items-center gap-1.5 bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-semibold px-2.5 sm:px-4 min-h-[36px] rounded-xl transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
+        <span id="header-action-icon" class="flex"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg></span>
+        <span id="header-action-label" class="hidden sm:inline">Add product</span>
       </button>
       <button onclick="toggleTheme()" aria-label="Toggle Dark Mode"
           class="glass-icon-btn border border-transparent p-2 rounded-xl transition-colors shrink-0">
@@ -237,7 +270,7 @@
                 <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
               </div>
             </div>
-            <p class="font-display font-bold text-2xl sm:text-3xl text-gray-900 dark:text-white" id="kpi-average">$0.00</p>
+            <p class="font-display font-bold text-2xl sm:text-3xl text-gray-900 dark:text-white" id="kpi-average">$0</p>
             <p id="kpi-average-note" class="text-xs mt-1 text-gray-500 dark:text-gray-300">&nbsp;</p>
           </div>
         </div>
@@ -364,13 +397,11 @@
 
       <div class="glass-panel bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden dark:bg-neutral-700 dark:border-none">
         <div class="overflow-x-auto">
-          <table class="w-full">
+          <table class="w-full rtable">
             <thead><tr class="text-left bg-gray-50/50 dark:bg-neutral-700 border-b border-gray-100 dark:border-neutral-600">
               <th class="px-5 py-3.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wide dark:text-white">Product</th>
-              <th class="px-3 py-3.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wide hidden sm:table-cell dark:text-white">Brand</th>
-              <th class="px-3 py-3.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wide hidden md:table-cell dark:text-white">Category</th>
               <th class="px-3 py-3.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wide dark:text-white">Price</th>
-              <th class="px-3 py-3.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wide dark:text-white">Qty</th>
+              <th class="px-3 py-3.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wide dark:text-white">Stock</th>
               <th class="px-3 py-3.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wide dark:text-white">Status</th>
               <th class="px-3 py-3.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wide dark:text-white">Actions</th>
             </tr></thead>
@@ -496,7 +527,7 @@
         {{-- One hidden picker shared by every row's "Change logo" button (pickBrandLogo sets the target brand). --}}
         <input id="brand-logo-input" type="file" accept="image/png,image/jpeg,image/webp" onchange="brandLogoPicked(this)" class="hidden"/>
         <div class="overflow-x-auto">
-          <table class="w-full">
+          <table class="w-full rtable">
             <thead><tr class="text-left bg-sky-100 dark:bg-neutral-600">
               <th class="px-5 py-3.5 text-xs font-semibold text-gray-700 dark:text-white">Logo</th>
               <th class="px-3 py-3.5 text-xs font-semibold text-gray-700 dark:text-white">Brand</th>
@@ -560,7 +591,7 @@
           </div>
         </div>
         <div class="overflow-x-auto">
-          <table class="w-full">
+          <table class="w-full rtable">
             <thead><tr class="text-left bg-sky-100 dark:bg-neutral-600">
               <th class="px-5 py-3.5 text-xs font-semibold text-gray-700 dark:text-white">Name</th>
               <th class="px-3 py-3.5 text-xs font-semibold text-gray-700 dark:text-white">Email</th>
@@ -849,16 +880,10 @@
   </div>
 </div>
 
-<!-- Delete confirm modal -->
-<div id="delete-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+{{-- The one confirmation dialog for every risky action (Bulk Restock, deletes); its content is filled by confirmAction() in admin.js. --}}
+<div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-title" onclick="if (event.target === this) answerConfirm(false)">
   <div class="modal-card glass-panel bg-white dark:bg-neutral-700 rounded-2xl shadow-2xl w-full max-w-sm p-6 border border-gray-100 dark:border-none text-center">
-    <div class="w-14 h-14 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">🗑️</div>
-    <h3 class="font-display font-bold text-lg text-gray-900 dark:text-white mb-2">Delete Product?</h3>
-    <p class="text-gray-500 dark:text-gray-300 text-sm mb-5">This will permanently remove <strong id="del-name" class="dark:text-white"></strong> from your catalog.</p>
-    <div class="flex gap-3">
-      <button onclick="confirmDelete()" class="flex-1 bg-red-500 hover:bg-red-600 text-white font-semibold py-2.5 rounded-xl text-sm transition-colors">Delete</button>
-      <button onclick="closeDeleteModal()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-neutral-600 dark:hover:bg-neutral-500 dark:text-white font-semibold py-2.5 rounded-xl text-sm transition-colors">Cancel</button>
-    </div>
+    <div id="confirm-body"></div>
   </div>
 </div>
 

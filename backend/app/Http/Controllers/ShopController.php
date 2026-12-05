@@ -31,7 +31,7 @@ class ShopController extends Controller
             'products' => $products,
             'favoriteIds' => $this->favoriteIds(),
             'category' => null,
-            'categories' => $this->categories->active(),
+            'categories' => $this->categories->shoppable(),
             'brands' => $this->brandPills($brands),
         ]);
     }
@@ -53,7 +53,7 @@ class ShopController extends Controller
             'products' => $products->map(fn (Product $p) => StorefrontProduct::from($p))->values(),
             'favoriteIds' => $this->favoriteIds(),
             'category' => $row,
-            'categories' => $this->categories->active(),
+            'categories' => $this->categories->shoppable(),
             'brands' => $this->brandPills($brands),
         ]);
     }

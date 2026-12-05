@@ -29,7 +29,7 @@ class AppServiceProvider extends ServiceProvider
         View::composer('layouts.app', function ($view) {
             $categories = app(ShopCategories::class);
 
-            $view->with('shopCategories', $categories->active())
+            $view->with('shopCategories', $categories->shoppable())
                 ->with('shopCategoryIcons', $categories->icons());
         });
     }

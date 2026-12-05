@@ -215,8 +215,8 @@ export function tags(html) {
   return out;
 }
 
-const OK_TAGS = new Set(['strong', 'article', 'div', 'span', 'img', 'h2', 'h3', 'p', 'button', 'svg', 'path', 'a', 'label', 'input', 'br', 'section', 'ul', 'li', 'select', 'option']);
-const OK_ATTRS = /^(class|style|id|src|alt|loading|onclick|onerror|onchange|role|type|href|fill|stroke|d|viewbox|xmlns|width|height|disabled|tabindex|value|aria-[a-z-]+|data-[a-z-]+|stroke-[a-z]+)$/;
+const OK_TAGS = new Set(['strong', 'article', 'div', 'span', 'img', 'h2', 'h3', 'p', 'button', 'svg', 'path', 'a', 'label', 'input', 'br', 'section', 'ul', 'li', 'select', 'option', 'table', 'thead', 'tbody', 'tr', 'th', 'td']);
+const OK_ATTRS = /^(class|style|id|src|alt|loading|onclick|onerror|onchange|role|type|href|fill|stroke|d|viewbox|xmlns|width|height|disabled|tabindex|value|title|aria-[a-z-]+|data-[a-z-]+|stroke-[a-z]+)$/;
 
 /** What would be real injection in this HTML, however hostile text was meant to break out: tags or attributes that no
  *  template of ours writes, scripts inside handlers, and javascript:/data: addresses. */

@@ -37,7 +37,10 @@ class ShopNavigationTest extends TestCase
 
     public function test_the_categories_are_still_one_click_away_in_the_menu_and_the_tabs(): void
     {
-        $this->makeProduct();
+        // A category is only offered while it has something to buy, so each of the four gets a product.
+        foreach (['phones', 'earphones', 'powerbanks', 'laptops'] as $slug) {
+            $this->makeProduct(['name' => "Item {$slug}", 'category' => $slug]);
+        }
 
         $html = $this->get('/shop')->assertOk()->getContent();
 

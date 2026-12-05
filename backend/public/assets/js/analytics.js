@@ -13,8 +13,9 @@ let dashMonth = '';        // 'YYYY-MM' the admin picked; '' = this month, whate
 let dashCurrentKey = '';   // this month as 'YYYY-MM', learned from the server's first answer
 let dashRequestId = 0;     // a slow answer that was overtaken by a newer request is ignored
 
+// Same format as every other price in the admin (formatMoney, admin.js, which loads first).
 function formatAnalyticsMoney(amount) {
-  return '$' + amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatMoney(amount);
 }
 
 /* ── Months as 'YYYY-MM' text: plain number maths, so the browser's clock and timezone never shift a month ── */

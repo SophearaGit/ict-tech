@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Category;
+use App\Models\Product;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -21,6 +22,22 @@ class ShopCategories
 
         return Category::active()->orderBy('id')->get()
             ->map(fn (Category $category) => $this->row($category, $descriptions[$category->slug] ?? ''))
+            ->values();
+    }
+
+    /**
+     * What the shop MENU and the category tabs offer: the categories that are switched ON and also have at least one
+     * product a customer can see (Product::visible(): the brand and the category are both ON), so nobody is sent to an
+     * empty page. active() and find() are deliberately untouched: the home tiles resolve their links through
+     * active(), and a category page opened by its own address must keep working.
+     */
+    public function shoppable(): Collection
+    {
+        // MySQL compares text ignoring case, so the product's category code is compared the same way here.
+        $withProducts = array_map('strtolower', Product::visible()->distinct()->pluck('category')->all());
+
+        return $this->active()
+            ->filter(fn (array $row) => in_array(strtolower($row['slug']), $withProducts, true))
             ->values();
     }
 

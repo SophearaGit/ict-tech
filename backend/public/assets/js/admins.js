@@ -5,7 +5,6 @@
 
 let admins = [];                 // [{id, name, email, role, isActive, lastLogin, isYou}] from /admin/admins, oldest first
 let resettingAdminId = null;     // the staff row that is showing the "new password" box
-let deletingAdminId = null;      // the staff row that is asking "Delete? Yes / Cancel"
 
 function loadAdmins() {
   return apiFetch('/admin/admins')
@@ -16,7 +15,6 @@ function loadAdmins() {
 // Called by showView('admins'): show what we have, then reload so last sign-in times are current.
 function initAdmins() {
   resettingAdminId = null;
-  deletingAdminId = null;
   renderAdminsTable();
   loadAdmins();
 }
@@ -50,7 +48,8 @@ function renderAdminsTable() {
   const tbody = document.getElementById('admins-tbody');
   if (!tbody) return; // staff are never sent the Admins page
 
-  const btn = 'px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors';
+  // Every button is at least 36 px tall (min-h-[36px]); Delete is not a button here, it sits under "More".
+  const btn = 'px-3 min-h-[36px] rounded-lg text-xs font-semibold transition-colors';
   const soft = `${btn} bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-neutral-600 dark:hover:bg-neutral-500 dark:text-white`;
   const inputClass = 'form-inp bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5 text-sm';
   tbody.innerHTML = admins.map(a => {
@@ -64,16 +63,8 @@ function renderAdminsTable() {
 
     // An owner can never be switched off, reset or deleted here, so their row has no switch and no actions.
     const status = owner ? '<span class="text-xs text-gray-600 dark:text-gray-300">Always on</span>' : adminSwitchHtml(a);
-    const deleteBtn = `<button onclick="startDeleteAdmin(${a.id})" class="${btn} bg-red-50 hover:bg-red-100 text-red-700 dark:text-red-300">Delete</button>`;
     let actions = '';
-    if (!owner && a.id === deletingAdminId) {
-      // Deleting an account can't be undone, so ask once, in the row (Escape cancels).
-      actions = `<div class="flex flex-wrap items-center gap-2" onkeydown="if (event.key === 'Escape') cancelDeleteAdmin()">
-          <span class="text-xs font-semibold text-gray-700 dark:text-white">Delete ${escapeHtml(a.name)}?</span>
-          <button id="admin-delete-confirm" onclick="deleteAdmin(${a.id})" class="${btn} bg-red-600 hover:bg-red-700 text-white">Yes, delete</button>
-          <button onclick="cancelDeleteAdmin()" class="${soft}">Cancel</button>
-        </div>`;
-    } else if (!owner && resetting) {
+    if (!owner && resetting) {
       actions = `<div class="flex flex-wrap items-center gap-2">
           <input id="admin-reset-password" type="password" maxlength="72" placeholder="New password" aria-label="New password for ${escapeAttr(a.name)}" autocomplete="new-password"
             onkeydown="if (event.key === 'Enter') saveResetPassword(${a.id}); if (event.key === 'Escape') cancelResetPassword()"
@@ -83,9 +74,9 @@ function renderAdminsTable() {
           <button onclick="cancelResetPassword()" class="${soft}">Cancel</button>
         </div>`;
     } else if (!owner) {
-      actions = `<div class="flex flex-wrap gap-2">
+      actions = `<div class="flex flex-wrap items-center gap-1">
           <button onclick="startResetPassword(${a.id})" class="${soft}">Reset password</button>
-          ${deleteBtn}
+          ${moreMenuHtml(`admin-${a.id}`, a.name, [{ label: 'Delete', onclick: `deleteAdmin(${a.id})`, danger: true }])}
         </div>`;
     }
 
@@ -93,22 +84,18 @@ function renderAdminsTable() {
     const nameClass = a.isActive ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-300';
     return `
       <tr class="border-t border-gray-100 dark:border-neutral-600">
-        <td class="px-5 py-3.5 text-sm font-medium whitespace-nowrap ${nameClass}">${escapeHtml(a.name)}${you}${off}</td>
-        <td class="px-3 py-3.5 text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap">${escapeHtml(a.email)}</td>
-        <td class="px-3 py-3.5">${roleBadge}</td>
-        <td class="px-3 py-3.5 text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap">${a.lastLogin ? escapeHtml(a.lastLogin) : 'Never'}</td>
-        <td class="px-3 py-3.5">${status}</td>
-        <td class="px-3 py-3.5">${actions}</td>
+        <td class="px-5 py-3.5 text-sm font-medium sm:whitespace-nowrap ${nameClass}" data-label="">${escapeHtml(a.name)}${you}${off}</td>
+        <td class="px-3 py-3.5 text-sm text-gray-600 dark:text-gray-300 break-all sm:break-normal sm:whitespace-nowrap" data-label="Email">${escapeHtml(a.email)}</td>
+        <td class="px-3 py-3.5" data-label="Role">${roleBadge}</td>
+        <td class="px-3 py-3.5 text-sm text-gray-600 dark:text-gray-300 sm:whitespace-nowrap" data-label="Last sign-in">${a.lastLogin ? escapeHtml(a.lastLogin) : 'Never'}</td>
+        <td class="px-3 py-3.5" data-label="Status">${status}</td>
+        <td class="px-3 py-3.5" data-label="Actions">${actions}</td>
       </tr>`;
   }).join('');
 
   if (resettingAdminId !== null) {
     const input = document.getElementById('admin-reset-password');
     if (input) input.focus();
-  }
-  if (deletingAdminId !== null) {
-    const confirmBtn = document.getElementById('admin-delete-confirm');
-    if (confirmBtn) confirmBtn.focus();
   }
 }
 
@@ -154,10 +141,9 @@ function toggleAdmin(id) {
     .catch(e => toastError(e, 'Failed to change the admin.'));
 }
 
-// One row at a time shows a box: opening "Reset password" closes a "Delete?" question and the other way round.
+// One row at a time shows the "new password" box.
 function startResetPassword(id) {
   resettingAdminId = id;
-  deletingAdminId = null;
   renderAdminsTable();
 }
 
@@ -166,30 +152,26 @@ function cancelResetPassword() {
   renderAdminsTable();
 }
 
-function startDeleteAdmin(id) {
-  deletingAdminId = id;
-  resettingAdminId = null;
-  renderAdminsTable();
-}
-
-function cancelDeleteAdmin() {
-  deletingAdminId = null;
-  renderAdminsTable();
-}
-
-function deleteAdmin(id) {
+// Deleting an account can't be undone, so ask first (the shared dialog in admin.js).
+async function deleteAdmin(id) {
   const a = admins.find(x => x.id === id);
   if (!a) return;
 
-  apiFetch(`/admin/admins/${id}`, { method: 'DELETE' })
+  const ok = await confirmAction({
+    title: `Delete ${a.name}?`,
+    message: 'They will no longer be able to sign in. This cannot be undone.',
+    confirmLabel: 'Delete admin',
+    danger: true,
+  });
+  if (!ok) return;
+
+  return apiFetch(`/admin/admins/${id}`, { method: 'DELETE' })
     .then(() => {
       admins = admins.filter(x => x.id !== id);
-      deletingAdminId = null;
       renderAdminsTable();
       toast(`${escapeHtml(a.name)} was deleted.`);
     })
     .catch(e => {
-      deletingAdminId = null;
       renderAdminsTable();
       toastError(e, 'Failed to delete the admin.');
     });
